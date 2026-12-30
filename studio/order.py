@@ -1,14 +1,14 @@
 """python order.py [scene-shape ...]   in which order should the layers of a room be drawn?
 The soft edge of a layer hides whatever is drawn after it, even when that lies behind. Where a farther layer comes later, a thin line of the background shows round the nearer one.
-Counts that for every pair of layers and prints the best order next to the present one. The answer goes into ORDER in film.py."""
-import sys, os, glob, json, itertools, numpy as np
+Counts that for every pair of layers and prints the best order next to the present one. The answer goes into ORDER in film.py. Run it after film.py. Differences below about 50 cannot be seen on the page."""
+import sys, json, itertools, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 from grade import exr, SRC, ROOT
 
 
-def study(name):
-    info = json.load(open(f'{SRC}/{name}.json')); have = [l['id'] for l in json.load(open(f'{ROOT}/../film/{name}.json'))['layers']]; col, al, z = [], [], []
+def study(name, have):
+    col, al, z = [], [], []
     for l in have:
         im = Image.open(f'{SRC}/{name}_{l}.png').convert('RGBA'); a = np.asarray(im).astype(np.float32) / 255; d = exr(f'{SRC}/{name}_{l}_z.exr'); k = a.shape[0] // d.shape[0]
         ok = d[..., 3] > .5; q = np.where(ok, d[..., 0], np.inf)
@@ -26,4 +26,5 @@ def study(name):
 
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or [os.path.basename(f)[:-5] for f in sorted(glob.glob(ROOT + '/../film/*-*.json'))]: study(n)
+    film = json.load(open(ROOT + '/../film/film.json'))
+    for n in sys.argv[1:] or list(film): study(n, [l['id'] for l in film[n]['layers'] if 'right' not in l])       # layers with a camera of their own stay where they are
