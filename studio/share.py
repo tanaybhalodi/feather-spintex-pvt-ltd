@@ -1,0 +1,6 @@
+"""python share.py   the picture that WhatsApp, LinkedIn and others show with a link to the site: ../film/share.jpg"""
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+W, H = 1200, 630; a = Image.open('../film/boll-wide-still.webp').convert('RGB'); k = W / a.width * 1.06; a = a.resize((round(a.width * k), round(a.height * k)), Image.LANCZOS); x, y = (a.width - W) // 2 + 20, 60; a = a.crop((x, y, x + W, y + H)); f = lambda s: ImageFont.truetype('fonts/Montserrat-Black.ttf', s)
+# a sheet of frosted glass with the headline on it, the same as on the site
+box = (56, 150, 640, 506); m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).rounded_rectangle(box, 30, fill=255); g = Image.blend(a.filter(ImageFilter.GaussianBlur(26)).point(lambda v: int(v * .62)), Image.new('RGB', (W, H), (30, 34, 41)), .28); a.paste(g, (0, 0), m); d = ImageDraw.Draw(a, 'RGBA'); d.rounded_rectangle(box, 30, outline=(255, 255, 255, 110), width=2)
+d.text((96, 186), 'Feather Spintex', font=f(26), fill=(255, 207, 189)); [d.text((94, 236 + i * 58), t, font=f(50), fill=(249, 249, 247)) for i, t in enumerate(('Precision', 'Engineered from', 'Fiber to Thread'))]; d.text((96, 432), 'Cotton yarn for weavers and knitters', font=f(22), fill=(240, 238, 234)); a.save('../film/share.jpg', quality=86, optimize=True, progressive=True)
