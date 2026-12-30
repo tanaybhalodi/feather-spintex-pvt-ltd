@@ -14,9 +14,9 @@ const HEAD = '#version 300 es\nprecision highp float; precision highp int; preci
 const SCREEN = HEAD + 'out vec2 uv; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); uv = p; gl_Position = vec4(p * 2. - 1., 0., 1.); }';
 
 const PLATE = [HEAD + `
-layout(location=0) in vec2 ij; uniform sampler2D far; uniform vec2 grid, disp; uniform vec4 crop, over; uniform mat4 vp; uniform vec3 P, R, U, B; uniform float lead; out vec2 uv;
+layout(location=0) in vec2 ij; uniform sampler2D far; uniform vec2 grid, disp; uniform vec4 crop, over; uniform mat4 vp; uniform vec3 P, R, U, B; uniform float lead, fine; out vec2 uv;
 void main(){
-  vec2 g = ij / (grid - 1.); float z = 1. / mix(disp.x, disp.y, texelFetch(far, ivec2(ij), 0).r);
+  vec2 g = ij / (grid - 1.), t = texelFetch(far, ivec2(ij), 0).rg * 255.; float z = 1. / mix(disp.x, disp.y, (t.x * fine + (fine > 1. ? t.y : 0.)) / (256. * fine - 1.));      // fine: how many smaller steps the green channel adds to each step of the red one
   g += vec2(ij.x < .5 ? -over.x : ij.x > grid.x - 1.5 ? over.z : 0., ij.y < .5 ? -over.w : ij.y > grid.y - 1.5 ? over.y : 0.);     // a mirrored margin where the picture itself ends
   uv = g; gl_Position = vp * vec4(P + (R * mix(crop.x, crop.z, g.x) + U * mix(crop.w, crop.y, g.y) - B) * z, 1.); gl_Position.z -= lead * gl_Position.w;
 }`, HEAD + `
@@ -149,7 +149,7 @@ export class Film {
   /* ---- drawing ---- */
   room(room, u, out, calm) {
     const gl = this.gl, cam = this.camera(room, u, calm), { shot, info } = room; gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb); gl.viewport(0, 0, out.w, out.h); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    room.plates.forEach((p, i) => { const g = this.grid(...p.grid); if (p.id === 'b1') gl.clear(gl.DEPTH_BUFFER_BIT); if (p.solid) gl.disable(gl.BLEND); else gl.enable(gl.BLEND); this.use('PLATE', { grid: p.grid, disp: p.disp, crop: p.crop, over: p.over, vp: cam.vp, P: info.pos, R: p.right || info.right, U: p.up || info.up, B: p.back || info.back, lead: i * .0009, solid: p.solid ? 1 : 0 }, { far: p.far, pic: p.pic }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); });
+    room.plates.forEach((p, i) => { const g = this.grid(...p.grid); if (p.id === 'b1') gl.clear(gl.DEPTH_BUFFER_BIT); if (p.solid) gl.disable(gl.BLEND); else gl.enable(gl.BLEND); this.use('PLATE', { grid: p.grid, disp: p.disp, crop: p.crop, over: p.over, vp: cam.vp, P: info.pos, R: p.right || info.right, U: p.up || info.up, B: p.back || info.back, lead: (p.lead ?? i) * .0009, fine: p.fine || 1, solid: p.solid ? 1 : 0 }, { far: p.far, pic: p.pic }); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.type, 0); });
     gl.enable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(this.none);
     for (const b of shot[this.shape].beams || shot.beams || []) { const d = b.dir.map(v => v * b.len); for (let j = 0; j < b.n; j++) { const f = (j + .5) / b.n, a = b.a.map((v, i) => mix(v, b.b[i], f)), top = add(a, [0, b.h, 0]); this.use('BEAM', { vp: cam.vp, a, b: top, c: add(top, d), d: add(a, d), col: b.col, k: b.k, t: this.t + j * 7 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
     if (!calm && shot.dust) { gl.bindVertexArray(this.motes.vao); this.use('DUST', { vp: cam.vp, eye: cam.eye, ahead: cam.B.map(v => -v), box: [3.2, 2.6, 4.2], t: this.t, px: out.h / cam.H, col: shot.dust }); gl.drawArrays(gl.POINTS, 0, this.motes.n); }

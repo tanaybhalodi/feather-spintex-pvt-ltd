@@ -61,4 +61,4 @@ You need Python 3.13 with `pip install bpy numpy scipy pillow`.
     python film.py
     python share.py                             # draws ../film/share.jpg again
 
-`python order.py draw-tall` tells in which order the layers of a room should be drawn. Text and camera moves can be changed without any of this. If a camera move goes further than before, run the last steps from `grade.py full` again.
+`python order.py draw-tall` tells in which order the layers of a room should be drawn, `python leads.py draw-tall` how much nearer the page should draw each one. Text and camera moves can be changed without any of this. If a camera move goes further than before, run the last steps from `grade.py full` again.

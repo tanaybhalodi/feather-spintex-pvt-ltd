@@ -9,7 +9,7 @@ from mathutils import Vector, Matrix, Euler, noise
 import kit
 from kit import hexl, link, mesh, box, lathe, cyl, tube, extrude, lump, place, smooth_by_angle, arc, ring, instance, to_mesh, _apply, _select
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'out'); PLATES = os.path.join(OUT, 'plates')
-THREADS = int(os.environ.get('THREADS', '0')); LAYER = ['bg']; LAYERS = ('bg', 'b1', 'b2', 'mid', 'c1', 'c2', 'c3', 'c4', 'fg', 'top')      # from far to near
+THREADS = int(os.environ.get('THREADS', '0')); LAYER = ['bg']; LAYERS = ('bg', 'b1', 'b2', 'mid', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'fg', 'top')      # from far to near
 rng = np.random.default_rng(3)
 
 

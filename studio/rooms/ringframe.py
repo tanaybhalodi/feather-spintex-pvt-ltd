@@ -3,7 +3,7 @@ from halls import *; from real import _new, _n, _coords, _ramp, _bump, _world, _
 from detail import *
 K = 1.19 / (17 * .285); DZ = .595; STEP_ = 17 * .285 * K         # first model -> metres, height of the spindle rail above it, length of one section
 
-THREADS, BACKBAR, RAILS, BRACKETS = ('rs', 'ya', 'ba', 'guidebar'), ('guideback',), ('creelrail', 'posta'), ('postb',)
+THREADS, BACKROW, FRONTBAR, BACKBAR, RAILS, BRACKETS = ('rs', 'ya', 'ba'), ('rk',), ('guidebar',), ('guideback',), ('creelrail', 'posta'), ('postb',)
 
 def yarn_colours():
     """white yarn, and the melange lot: terracotta fibres spun together with white ones"""
@@ -27,14 +27,14 @@ def extras(P, lot, seed=1, split=False):
     F = np.array([-1.57, 1.93]) * K; F[1] += DZ; d = np.array([math.cos(math.radians(50)), math.sin(math.radians(50))]); bk = F + d * .33 * K
     for i, x in enumerate(xs):       # roving down into the rollers, yarn out of them
         y0 = (-.40, -.225)[i % 2]; xb = x + g.uniform(-.02, .02); cx, cr = min(reel[i % 2], key=lambda q: abs(q[0] - xb)); f = math.asin(max(-.5, min(.5, (xb - cx) / cr))); cr += .006; sx = cx + cr * math.sin(f)       # it leaves the bobbin where it touches the surface, and runs over the front of its guide bar
-        Q = bend([(sx, y0 - cr * math.cos(f), 1.715), (sx + (x - sx) * .4, y0 - .066, 1.60), (x + .004, -.4708 if i % 2 == 0 else -.3108, 1.46), (x, bk[0] + .02, bk[1] + .05), (x, bk[0], bk[1])], 40, 7); rope('rs', Q, .0021, .0016, rs, 8, .25, seed * 40 + i)
+        Q = bend([(sx, y0 - cr * math.cos(f), 1.715), (sx + (x - sx) * .4, y0 - .066, 1.60), (x + .004, -.4708 if i % 2 == 0 else -.3108, 1.46), (x, bk[0] + .02, bk[1] + .05), (x, bk[0], bk[1])], 40, 7); rope(('rs', 'rk')[i % 2], Q, .0021, .0016, rs, 8, .25, seed * 40 + i)
         nip = (x, F[0], F[1]); eye = (x, -1.8 * K, 1.56 * K + DZ); tube('ya', [nip, eye], .00042, ym, 'x', 6); zr = .985 * K + DZ; a0 = g.uniform(0, 6.28); t = np.linspace(0, 1, 34); top, bot = 1.55 * K + DZ, zr
         for gh in range(3): a = a0 + gh * .55 + t * 2.3; rr = .029 * np.sin(np.pi * np.minimum(1, t * .80 + .0)) ** .9 + .0005; tube('ba', np.stack([x + rr * np.cos(a), -1.8 * K + rr * np.sin(a), top + (bot - top) * t], 1), .00040 if gh == 0 else .00022, ym, 'x', 6)
     box('skirt', (0, -.24, .33), (STEP_, .30, .60), P.panel, 'x', .006); box('skirtline', (0, -.392, .50), (STEP_, .004, .05), P.blue, 'x', 0); box('kick', (0, -.26, .04), (STEP_, .30, .08), P.dark, 'x', 0); box('suction', (0, -1.30 * K, F[1] - .075), (STEP_, .055, .045), P.rail, 'x', .012)
     for i in range(3): box('joint', (-H + .0 + i * STEP_ / 3, -.391, .33), (.004, .006, .58), P.dark, 'x', 0)
     sheet('warn', (-H + STEP_ / 6, -.3908, .33), .20, .0833, warning(seed % 2)); sheet('plate', (-H + STEP_ / 2, -.3908, .30), .15, .09, typeplate()); screws([(-H + i * STEP_ / 3 + q, -.390, z) for i in range(3) for q in (.03, STEP_ / 3 - .03) for z in (.10, .60)], (0, -1, 0), .007, P.rail)
     for x in (-H + .02,): box('postc', (x, -.05, 1.315), (.06, .06, 1.53), P.panel2, 'x', .006); box('posta', (x, -.24, 2.10), (.026, .46, .034), P.panel2, 'x', .004); box('postb', (x, -.22, 2.2145), (.018, .018, .199), P.panel2, 'x', .003)
-    new = [o for o in bpy.data.objects if o not in keep]; bpy.context.view_layer.update(); kit._apply(new); groups = [THREADS] if split is True else list(split or []); of = lambda o: next((i for i, q in enumerate(groups) if o.name.split('.')[0] in q), -1); out = []
+    new = [o for o in bpy.data.objects if o not in keep]; bpy.context.view_layer.update(); kit._apply(new); groups = [THREADS + BACKROW + FRONTBAR] if split is True else list(split or []); of = lambda o: next((i for i, q in enumerate(groups) if o.name.split('.')[0] in q), -1); out = []
     for name, part in [('extras', [o for o in new if of(o) < 0])] + [('part%d' % i, [o for o in new if of(o) == i]) for i in range(len(groups))]:
         if part: kit._select(part); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = name; out.append(o)
     return out if split else out[0]
