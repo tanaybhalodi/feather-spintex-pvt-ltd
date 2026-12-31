@@ -1,4 +1,4 @@
-// Stage 3, drawing and combing. First the cans with their coils of sliver, then the draw frame: six ropes run between rollers, each pair faster than the last, and become one.
+// The cans: empty at first, then six slivers from six cards coil into them. And stage 3, drawing and combing: the six ropes run between rollers, each pair faster than the last, and become one.
 import { THREE, PI, sin, cos, min, max, abs, floor, TAU, clamp, mix, ss, V, rnd, rr, reseed, small } from './kit.js';
 import * as F from './fiber.js';
 import { web, ring } from './yarn.js';
@@ -6,26 +6,33 @@ import { std, phy, steel, satin, CREAM, CLAY, NAVY, INK, enamel, crystal, glow, 
 
 const frac = (x) => x - floor(x);
 /* where the cans stand: [x, z]. The rope from the card falls into the first one. TILT leans the floor toward the eye, so that one looks into the cans */
-export const SPOTS = [[0, 1.02], [-1.86, 1.02], [1.86, 1.02], [-1.86, -.98], [0, -.98], [1.86, -.98]], TILT = .62, CAN = { r: .82, h: 1.95, top: .85 };
+export const SPOTS = [[0, 1.02], [-1.86, 1.02], [1.86, 1.02], [-1.86, -.98], [0, -.98], [1.86, -.98]], TILT = .62, CAN = { r: .82, h: 1.95, top: .85, deep: 1.72 };
+/* how the coil is laid: circles of radius rc whose middle goes round the middle of the can at the distance off */
+export const COIL = { rc: .415, off: .275 };
 /* the point where the sliver leaves can i, in the space of the scene */
 export const out = (i, up = .20, dx = 0, dz = 0) => V(SPOTS[i][0] + dx, CAN.top + up, SPOTS[i][1] + dz).applyEuler(new THREE.Euler(TILT, 0, 0));
 
 export const cans = function* () {
-  const g = new THREE.Group(), floorG = new THREE.Group(); g.add(floorG); floorG.rotation.x = TILT; const { r, h, top } = CAN, RUST = enamel(0xc2572f), ECRU = enamel(0xf1e9da); yield;
-  const wall = (m) => lathe([[0, -h / 2 + .02], [r - .05, -h / 2 + .02], [r - .01, -h / 2 + .06], [r, -h / 2 + .12], [r, h / 2 - .02], [r - .04, h / 2 - .02], [r - .045, -h / 2 + .2]], m, small ? 72 : 110); yield;
-  SPOTS.forEach(([x, z], i) => { const o = new THREE.Group(), pale = [0, 1, 1, 0, 1, 0][i], m = pale ? ECRU : RUST, n = pale ? RUST : ECRU; o.position.set(x, top - h / 2, z); floorG.add(o); o.add(wall(m), at(hoop(r - .015, .034, steel, 100), 0, h / 2, 0, PI / 2), at(hoop(r - .01, .03, steel, 100), 0, -h / 2 + .06, 0, PI / 2), lathe([[r + .004, .60], [r + .010, .61], [r + .010, .82], [r + .004, .83]], n, small ? 72 : 110)); }); yield;
+  const g = new THREE.Group(), floorG = new THREE.Group(); g.add(floorG); floorG.rotation.x = TILT; const { r, h, top, deep } = CAN, RUST = enamel(0xc2572f), ECRU = enamel(0xf1e9da), seg = small ? 72 : 110; yield;
+  const wall = (m) => lathe([[0, -h / 2 + .02], [r - .05, -h / 2 + .02], [r - .01, -h / 2 + .06], [r, -h / 2 + .12], [r, h / 2 - .02], [r - .04, h / 2 - .02]], m, seg); yield;
+  /* the inside. The deeper, the less light */
+  const IN = [[r - .04, h / 2 - .02, 1], [r - .042, h / 2 - .16, .80], [r - .043, h / 2 - .45, .50], [r - .044, h / 2 - .85, .28], [r - .045, h / 2 - 1.3, .16], [r - .045, -h / 2 + .06, .10], [0, -h / 2 + .06, .08]], hollow = (c) => { const o = lathe(IN, std({ color: c, roughness: .55, envMapIntensity: .6, vertexColors: true }), seg), L = []; for (let i = 0; i <= seg; i++) for (const p of IN) L.push(p[2], p[2], p[2]); o.geometry.setAttribute('color', new THREE.Float32BufferAttribute(L, 3)); return o; }; yield;
+  for (const [i, [x, z]] of SPOTS.entries()) { const o = new THREE.Group(), pale = [0, 1, 1, 0, 1, 0][i], m = pale ? ECRU : RUST, n = pale ? RUST : ECRU; o.position.set(x, top - h / 2, z); floorG.add(o); o.add(wall(m), hollow(pale ? 0xf1e9da : 0xc2572f), at(hoop(r - .015, .034, steel, 100), 0, h / 2, 0, PI / 2), at(hoop(r - .01, .03, steel, 100), 0, -h / 2 + .06, 0, PI / 2), lathe([[r + .004, .60], [r + .010, .61], [r + .010, .82], [r + .004, .83]], n, seg)); yield; }
   /* the coils. Every ring leans a little, so its front edge lies on the next one and its back edge under the one before */
-  const K = 17, rc = .415, off = .275, lean = .46, geo = ring(rc, .112, .088), mat = F.yarnMat({ map: F.combedTile, bump: 1.0, dark: 0xb59c80 }), coils = new THREE.InstancedMesh(geo, mat, K * 6), under = new THREE.InstancedMesh(geo, mat, 9 * 6), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), A = V(); coils.frustumCulled = under.frustumCulled = false; yield;
-  const lay = (im, k0, x, y, z, n, turn, tilt, s) => { for (let k = 0; k < n; k++) { const a = k / n * TAU + turn; A.set(sin(a), 0, cos(a)); Q.setFromAxisAngle(A, tilt); M.compose(V(x + off * s * sin(a), y, z + off * s * cos(a)), Q, V(s, 1, s)); im.setMatrixAt(k0 + k, M); } }; yield;
-  reseed(720); const turns = SPOTS.map(() => rr(0, 6)); SPOTS.forEach(([x, z], i) => { lay(coils, i * K, x, top + .10, z, K, turns[i], lean, 1); lay(under, i * 9, x, top - .12, z, 9, turns[i] + .1, .1, .98); }); floorG.add(coils, under); yield;
-  const fuzz = new THREE.InstancedMesh(F.hairs(geo, small ? 60 : 110, { len: [.05, .16], lift: .7, curlK: 1.5 }), F.hairMat({ width: .0022, op: .6 }), K * 6); fuzz.instanceMatrix = coils.instanceMatrix; fuzz.frustumCulled = false; fuzz.renderOrder = 2; floorG.add(fuzz); yield;
-  const dark = new THREE.InstancedMesh(new THREE.CircleGeometry(r - .05, 48).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x8d7a66 }), 6); SPOTS.forEach(([x, z], i) => setAt(dark, i, x, top - .20, z, 0, 0, 0, 1)); floorG.add(dark); yield;
+  const K = 17, { rc, off } = COIL, lean = .46, geo = ring(rc, .112, .088), mat = F.yarnMat({ map: F.combedTile, bump: 1.0, dark: 0xb59c80 }), hairs = F.hairMat({ width: .0022, op: .6 }), depth = `mix(.14,1.,smoothstep(${(top - deep).toFixed(2)},${(top + .02).toFixed(2)},instanceMatrix[3].y))`, coils = new THREE.InstancedMesh(geo, mat, K * 6), under = new THREE.InstancedMesh(geo, mat, 9 * 6), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), A = V(), P = V(), S = V(); coils.frustumCulled = under.frustumCulled = false; /* deep in the can there is less light */ mat.vertexShader = mat.vertexShader.replace('vO=ao;', `vO=ao*${depth};`); hairs.vertexShader = hairs.vertexShader.replace('vO=.6+.4*st.w;', `vO=(.6+.4*st.w)*${depth};`); yield;
+  const lay = (im, k0, x, y, z, n, turn, tilt, s) => { for (let k = 0; k < n; k++) { const a = k / n * TAU + turn; A.set(sin(a), 0, cos(a)); Q.setFromAxisAngle(A, tilt); M.compose(P.set(x + off * s * sin(a), y, z + off * s * cos(a)), Q, S.set(s, 1, s)); im.setMatrixAt(k0 + k, M); } }; yield;
+  reseed(720); const turns = SPOTS.map(() => rr(0, 6)); floorG.add(coils, under); yield;
+  const fuzz = new THREE.InstancedMesh(F.hairs(geo, small ? 60 : 110, { len: [.05, .16], lift: .7, curlK: 1.5 }), hairs, K * 6); fuzz.instanceMatrix = coils.instanceMatrix; fuzz.frustumCulled = false; fuzz.renderOrder = 2; floorG.add(fuzz); yield;
+  const dark = new THREE.InstancedMesh(new THREE.CircleGeometry(r - .05, 48).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), 6); dark.frustumCulled = false; floorG.add(dark); yield;
   /* the floor they stand on */
   floorG.add(at(block(6.1, .22, 4.3, .10, CREAM), 0, top - h - .10, 0), at(block(6.12, .05, 4.32, .02, CLAY), 0, top - h - .055, 0)); SPOTS.forEach(([x, z]) => { const s = shade(2.3, 2.3, .42); s.position.set(x, top - h + .015, z); floorG.add(s); }); yield;
   /* a steel rail with six guide eyes. The slivers go up, over it and down to the rollers */
   const rail = new THREE.Group(); rail.position.set(0, 2.85, 2.1); g.add(rail); rail.add(at(rod(.055, 3.9, steel, 32), 0, 0, 0, 0, 0, PI / 2)); for (const s of [1, -1]) rail.add(at(washer(0, .11, .16, CLAY), s * 1.95, 0, 0, 0, 0, PI / 2)); for (let i = 0; i < 6; i++) rail.add(at(washer(.09, .15, .10, CREAM, .035), mix(-1.45, 1.45, i / 5), 0, 0, 0, 0, PI / 2), at(washer(.05, .10, .12, CLAY, .03), mix(-1.45, 1.45, i / 5) - .13, 0, 0, 0, 0, PI / 2), at(washer(.05, .10, .12, CLAY, .03), mix(-1.45, 1.45, i / 5) + .13, 0, 0, 0, 0, PI / 2)); yield;
   g.add(glow(0xe2f6ff, 11, .26, 0, .4, -3.4)); yield;
-  return { g, rail, draw: (t, live, px, py) => { floorG.rotation.set(TILT + py * .04, 0, 0); /* the rail comes down just before the ropes go up to it. Before that it is out of sight */ rail.visible = t > .03; rail.position.y = 2.85 + 4.8 * (1 - ss(.03, .17, t)); } };
+  /* fill(i) = how full can i is, 0..1. The coil starts on the bottom of the can and rises. t = place in stage 3 */
+  const seen = SPOTS.map(() => -1), C = new THREE.Color(), level = (i, f) => { if (f === seen[i]) return; seen[i] = f; const [x, z] = SPOTS[i], y = top - deep * (1 - f); lay(coils, i * K, x, y + .10, z, K, turns[i], lean, 1); lay(under, i * 9, x, y - .12, z, 9, turns[i] + .1, .1, .98); setAt(dark, i, x, y - .20, z, 0, 0, 0, 1); dark.setColorAt(i, C.setHex(0x8d7a66).multiplyScalar(mix(.12, 1, ss(0, .95, f)))); for (const o of [coils, under, dark]) o.instanceMatrix.needsUpdate = true; dark.instanceColor.needsUpdate = true; };
+  SPOTS.forEach((_, i) => level(i, 1)); yield;
+  return { g, rail, turns, draw: (t, live, px, py, fill) => { SPOTS.forEach((_, i) => level(i, fill ? fill(i) : 1)); /* the rail comes down just before the ropes go up to it. Before that it is out of sight */ rail.visible = t > .03; rail.position.y = 2.85 + 4.8 * (1 - ss(.03, .17, t)); } };
 };
 /* the six ropes: from the cans up over the rail, down to the first pair of rollers. `drop` = how far the rollers lie below the cans */
 export const ORDER = [3, 1, 4, 0, 2, 5].map((i, k) => [i, mix(-1.45, 1.45, k / 5), mix(-1.32, 1.32, k / 5)]);

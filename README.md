@@ -1,6 +1,6 @@
 # Feather Spintex website
 
-A one-page site for a cotton spinning mill. Scrolling travels down through a live 3D world: a cone of yarn, a cotton boll that opens, six stages from the blow room to the packed carton, the mill in figures, testing, sustainability, four yarns and a quote form. The text sits on frosted glass. It is built for phones first.
+A one-page site for a cotton spinning mill. Scrolling travels down through a live 3D world and tells one story: a cone of yarn, a cotton boll that opens and is picked, a gin and a press that make the bale, six stages from the blow room to the packed carton, the mill in figures, testing, sustainability, four yarns and a quote form. What one part makes, the next part takes over: nothing is full before its cotton has arrived. The text sits on frosted glass. It is built for phones first.
 
 Plain HTML, CSS and JavaScript with a local copy of three.js. No build step.
 
@@ -22,7 +22,8 @@ Then open http://localhost:8000.
 | `js/form.js` | The inquiry form |
 | `js/views.js` | Where every scene stands, its background colors, and the camera for wide and for tall screens |
 | `js/world.js` | Draws the world: the opening with the cone and its string, and the loose cotton. Loads the other scenes one after the other |
-| `js/stages.js`, `card.js`, `draw.js`, `rove.js`, `spin.js`, `wind.js` | The cotton boll and the six stages |
+| `js/stages.js`, `card.js`, `draw.js`, `rove.js`, `spin.js`, `wind.js` | The cotton boll, the bale and the six stages |
+| `js/harvest.js` | From the plant to the bale: more plants, the gin and the press |
 | `js/mill.js`, `test.js`, `green.js`, `yarns.js`, `end.js` | The figures, testing, sustainability, the four yarns and the cones behind the form |
 | `js/links.js` | The cotton that travels from one stage to the next |
 | `js/kit.js`, `parts.js`, `fiber.js`, `yarn.js`, `cone.js`, `cloth.js`, `plant.js`, `carton.js` | Shared tools: light and drawing, machine parts, cotton, strands, wound yarn, fabric, leaves, cardboard |
