@@ -1,5 +1,5 @@
 // The 3D world behind the page. site.js owns the scroll position and the text; this file only draws. Tools are in kit.js, cotton and thread in fiber.js, the process in stages.js.
-import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, DOME, hex, air, AGAIN } from './kit.js';
+import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, DOME, hex, air, mood, AGAIN } from './kit.js';
 import * as F from './fiber.js';
 import * as stages from './stages.js';
 import { makeCone } from './cone.js';
@@ -47,7 +47,7 @@ const lint = (() => { const n = small ? 610 : 1000, g = new THREE.BufferGeometry
 const PLAY = [], show = (o, s, a, b, f = (d) => d / .8, extra) => { scene.add(o.g); PLAY.push({ o, s, a, b, f, extra }); return o; }, stand = (o, y) => { o.g.position.y = y; return o; };
 const plant = show(stand(stages.boll(), Y.boll), S.boll, -.62, 1.14, (d) => d / .8 * 1.2, (d) => ({ wide: .86, go: { d, look: aim.y - Y.boll, goal: Y.gin - Y.boll } }));
 /* the builders of the later scenes are written step by step (function*). `build` runs a few steps, then lets the page draw its next picture */
-let hall, pile, crate, hung = false, end = false; const LINKS = [], LATER = [
+let hall, hung = false, end = false; const LINKS = [], LATER = [
   { s: S.press, make: async () => { const m = await import('./harvest.js'); show(stand(await build(m.field(plant.husk)), Y.boll), S.press, -.62, .08, (d) => d, (d) => ({ d, look: aim.y - Y.boll })); await rest(); show(stand(await build(m.gin()), Y.gin), S.press, -.42, .42, (d) => d); await rest();
     /* the bale is made in this scene and opened in the next one. While the press is at work it stands on the same place as the bale and turns with it */
     const b = await build(stages.bale()), p = await build(m.press()); b.body.add(p.g); show(stand(b, Y.bale), S.open, -.94, .54, (d) => d / .8 * 1.36, (d) => (d < -.10 ? m.pressing(d + 1) : null)); PLAY.push({ o: p, s: S.press, a: .06, b: .90, f: (d) => d }); } },
@@ -56,8 +56,8 @@ let hall, pile, crate, hung = false, end = false; const LINKS = [], LATER = [
   { s: S.draw, make: async () => { const m = await import('./draw.js'), l = await import('./links.js'), r = show(stand(await build(m.rolls()), Y.rolls), S.draw, .12, 1.0); LINKS.push(await build(l.toRolls(r, m))); LINKS.push(l.toFlyer()); } },
   { s: S.rove, make: async () => { const m = await import('./rove.js'); show(stand(await build(m.rove()), Y.rove), S.rove, -.60, 1.0, undefined, () => hung); } },
   { s: S.spin, make: async () => { const m = await import('./spin.js'); show(stand(await build(m.spin()), Y.spin), S.spin, -.62, 1.0, undefined, (d) => (d > .735 ? 1 : 0)); hung = true; } },
-  { s: S.wind, make: async () => { const m = await import('./wind.js'), l = await import('./links.js'), s = await import('./spin.js'), u = show(stand(await build(m.wind()), Y.wind), S.wind, -.62, .44, (d) => d / .8 * 2.09); LINKS.push(l.bobbin(s, m)); await rest(); /* the carton leaves this scene with the eye, goes through the mill and lands on the pile there */ crate = m.LANDS - 1; show(stand(await build(m.packing()), Y.pack), S.wind, .26, m.LANDS + .1, undefined, () => { const c = u.hold(1); return { y: c.y + Y.wind - Y.pack, z: c.z, turn: c.turn, home: Y.pack, look: aim.y, eye: cam.position.y, dist, hall, pile, tall }; }); } },
-  { s: S.mill, make: async () => { const m = await import('./mill.js'), h = await build(m.hall()); hall = h; show(stand(h, Y.hall), S.mill, -.45, .30, (d) => (d + .1) / .3, () => cam.position); await rest(); let ball; pile = show(stand(await build(m.stock()), Y.stock), S.mill, .10, .50, (d) => (d - .20) / .16, (d) => ({ under: cam.position.y < Y.hall + h.floor + .1, wait: crate && d < crate, u: (d - .355) / .10, look: aim.y, goal: ball && ball.home() })); await rest(); ball = show(stand(await build(m.globe()), Y.globe), S.mill, .30, .74, (d) => (d - .42) / .17); await rest(); show(stand(await build(m.tags()), Y.tags), S.mill, .56, 1.0, (d) => (d - .64) / .14); } },
+  { s: S.wind, make: async () => { const m = await import('./wind.js'), l = await import('./links.js'), s = await import('./spin.js'), u = show(stand(await build(m.wind()), Y.wind), S.wind, -.62, .44, (d) => d / .8 * 2.09); LINKS.push(l.bobbin(s, m)); await rest(); show(stand(await build(m.packing()), Y.pack), S.wind, .26, 1.04, undefined, () => { const c = u.hold(1); return { y: c.y + Y.wind - Y.pack, z: c.z, turn: c.turn }; }); } },
+  { s: S.mill, make: async () => { const m = await import('./mill.js'), h = await build(m.hall()); hall = h; show(stand(h, Y.hall), S.mill, -.18, .235, (d) => (d + .1) / .3, () => ({ eye: cam.position, tall })); await rest(); let ball; show(stand(await build(m.stock()), Y.stock), S.mill, .10, .50, (d) => (d - .20) / .16, (d) => ({ under: cam.position.y < Y.hall + h.floor + .1, u: (d - .355) / .10, look: aim.y, goal: ball && ball.home() })); await rest(); ball = show(stand(await build(m.globe()), Y.globe), S.mill, .30, .74, (d) => (d - .42) / .17); await rest(); show(stand(await build(m.tags()), Y.tags), S.mill, .56, 1.0, (d) => (d - .64) / .14); } },
   { s: S.test, make: async () => { const m = await import('./test.js'); show(stand(await build(m.board()), Y.test), S.test, -.52, 1.0); } },
   { s: S.green, make: async () => { const m = await import('./green.js'); show(stand(await build(m.ring()), Y.green), S.green, -.52, 1.0); } },
   ...['yarns', 'carded', 'compact', 'melange'].map((k, i) => ({ s: S[k], make: async () => { const m = await import('./yarns.js'); show(stand(await build(m[['combed', 'carded', 'compact', 'melange'][i]]()), Y[k]), S[k], -.55, 1.0, undefined, (d) => i === 3 && end && d > .8); } })),
@@ -92,7 +92,9 @@ const draw = (now) => {
   const live = calm ? 0 : t, q = (a, b) => T > a && T < b, up = calm ? 1 : ss(0, 2.8, t);
   if (touch && !calm) { tx = .42 * sin(live * .45); ty = .3 * cos(live * .37); }
   if (seen !== site.stamp()) size();
-  shot(T); { const [a, b, u] = lane(SKY, T), c = [1, 2, 3].map((n) => [0, 1, 2].map((i) => mix(a[n][i], b[n][i], u))); DOME.set([...c[0], asp, ...c[2], T, ...c[1], t]); DOME[14] = 1 / canvas.width; DOME[15] = 1 / canvas.height; air(c[0], c[2], c[1], dist); scene.fog.near = dist + 1; scene.fog.far = dist + 42; }
+  shot(T); { const [a, b, u] = lane(SKY, T), c = [1, 2, 3].map((n) => [0, 1, 2].map((i) => mix(a[n][i], b[n][i], u))); DOME.set([...c[0], asp, ...c[2], T, ...c[1], t]); DOME[14] = 1 / canvas.width; DOME[15] = 1 / canvas.height; air(c[0], c[2], c[1], dist); scene.fog.near = dist + 1; scene.fog.far = dist + 42;
+    /* on the way down into the mill the rows come out of the dark, the nearest ones first */
+    const m = T - S.mill, veil = ss(-.23, -.18, m) * (1 - ss(-.17, -.04, m)); if (veil) { mood.uFar.value.y = dist + mix(24, 5, veil); mood.uFar.value.z = mix(.62, 1, veil); scene.fog.far = dist + mix(42, 6, veil); } }
   key.position.set(aim.x - 5, cam.position.y + 6, 9); key.target.position.copy(aim); rim.position.set(aim.x + 6, aim.y + 3, -7); rim.target.position.copy(aim);
 
   const wound = ss(.05, .60, T);
