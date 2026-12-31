@@ -43,12 +43,15 @@ const rim = new THREE.DirectionalLight(0xffffff, 1.4); rim.position.set(6, 3, -7
 
 /* ---------- background: three colors in a soft circle of light, mixed from scene to scene ---------- */
 const back = new THREE.Scene(), bcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-const bg = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: V() }, m: { value: V() }, b: { value: V() }, c: { value: new THREE.Vector2(.5, .5) }, s: { value: 1 }, k: { value: 0 }, t: time },
-  vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `varying vec2 v;uniform vec3 a,m,b;uniform vec2 c;uniform float s,t,k;
-  void main(){vec2 p=(v-c)*vec2(max(s,1.),max(1./s,1.)*.92);float d=length(p),g=smoothstep(.0,.98,d);vec3 o=mix(mix(a,m,g),mix(m,b,g),g);
-  float n=sin(v.x*3.3+k*1.7+t*.13)*sin(v.y*2.6-k*2.3-t*.1)+.5*sin(v.x*6.1-v.y*4.3+k*3.1+t*.17);o*=1.+.05*n;
-  o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(o,1.);}` });
+/* the same colors are asked for by everything that stands far away, so it fades into exactly what is behind it. DOME = middle, zoom | between, place in the scroll | edge, time | center x y, size of one point x y */
+const DOME = new Float32Array(16), BACKDROP = `uniform mat4 uDome;
+vec3 backdrop(vec2 q){vec2 v=q*uDome[3].zw,p=(v-uDome[3].xy)*vec2(max(uDome[0].w,1.),max(1./uDome[0].w,1.)*.92);float d=length(p),g=smoothstep(.0,.98,d),k=uDome[1].w,t=uDome[2].w;vec3 o=mix(mix(uDome[0].rgb,uDome[1].rgb,g),mix(uDome[1].rgb,uDome[2].rgb,g),g);
+ float n=sin(v.x*3.3+k*1.7+t*.13)*sin(v.y*2.6-k*2.3-t*.1)+.5*sin(v.x*6.1-v.y*4.3+k*3.1+t*.17);return o*(1.+.05*n);}`;
+const bg = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uDome: { value: DOME } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `${BACKDROP}
+  void main(){vec3 o=backdrop(gl_FragCoord.xy);o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(o,1.);}` });
+for (const l of Object.values(THREE.ShaderLib)) if (l.uniforms.fogColor) l.uniforms.uDome = { value: DOME };
+THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogColor;', `uniform vec3 fogColor;${BACKDROP}`); THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', 'if (fogFactor > 0.) gl_FragColor.rgb = mix(gl_FragColor.rgb, backdrop(gl_FragCoord.xy), fogFactor);');
 back.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bg));
 const hex = (h) => [h >> 16 & 255, h >> 8 & 255, h & 255].map((x) => x / 255), lin3 = (h) => { const c = new THREE.Color(h); return V(c.r, c.g, c.b); };
 
@@ -90,16 +93,17 @@ vec2 grain(float x,float y){${grain}} void main(){vec2 e=grain(d.w,d.x);float h=
 
 /* ---------- cotton and yarn ----------
    Cotton is not a hard surface: light goes into it, comes out again beside it, and the color around it shows in its shadows. That is what this light does. */
-const mood = { uLow: { value: V(.5, .4, .35) }, uHigh: { value: V(.9, .9, .9) }, uSun: { value: V(1, .975, .94) }, uSunAt: { value: V(-.5, .62, .6).normalize() }, uRim: { value: V(1, 1, 1) }, uHaze: { value: V(.5, .3, .2) }, uFar: { value: new THREE.Vector3(16, 40, .5) } };
-const SOFT = `uniform vec3 uLow,uHigh,uSun,uSunAt,uRim,uHaze,uFar;
+const mood = { uLow: { value: V(.5, .4, .35) }, uHigh: { value: V(.9, .9, .9) }, uSun: { value: V(1, .975, .94) }, uSunAt: { value: V(-.5, .62, .6).normalize() }, uRim: { value: V(1, 1, 1) }, uDome: { value: DOME }, uFar: { value: new THREE.Vector3(16, 40, .5) } };
+const SOFT = `uniform vec3 uLow,uHigh,uSun,uSunAt,uRim,uFar;float far=0.;${BACKDROP}
 vec3 fluff(vec3 A,vec3 n,vec3 v,float o){vec3 L=normalize((viewMatrix*vec4(uSunAt,0.)).xyz);float up=dot(n,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz));
  float d=dot(n,L),k=clamp((d+.42)/1.42,0.,1.);k=k*k*(3.-2.*k);float nv=clamp(dot(n,v),0.,1.),edge=pow(1.-nv,3.);
  vec3 amb=mix(uLow,uHigh,smoothstep(-1.,.9,up)),oc=pow(vec3(o),vec3(.82,1.,1.12));
  return A*(amb*oc*.66+uSun*k*mix(.35,1.,o)*.74+uRim*edge*(.25+.35*smoothstep(-.6,.6,up))*.5);}
-vec3 haze(vec3 c,float d){return mix(c,uHaze,smoothstep(uFar.x,uFar.y,d)*uFar.z);}`;
-const softy = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...mood, uT: time, ...(o.uniforms || {}) } });
-/* the light on cotton and yarn follows the colors of the background: a, m, b = middle, between, edge (0..1, as on the screen) */
-const T1 = new THREE.Color(), WHITE1 = V(1, 1, 1), air = (a, m, b, dist) => { const f = (v, c) => { T1.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return v.set(T1.r, T1.g, T1.b); }; f(mood.uLow.value, m).lerp(P1.set(.66, .65, .64), .68); f(mood.uHigh.value, a).lerp(WHITE1, .90); f(mood.uRim.value, a).lerp(WHITE1, .7); f(mood.uHaze.value, m); if (dist) mood.uFar.value.set(dist + 1.5, dist + 24, .62); }, P1 = V();
+/* how much of the background lies over it. It is laid on last, see softy */
+vec3 haze(vec3 c,float d){far=smoothstep(uFar.x,uFar.y,d)*uFar.z+(1.-uFar.z)*smoothstep(uFar.y,uFar.y+34.,d);return c;}`;
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+const softy = (o) => new THREE.ShaderMaterial({ ...o, fragmentShader: o.fragmentShader.replace(OUT, (x) => `${x}if(far>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,backdrop(gl_FragCoord.xy),far);\n`), uniforms: { ...mood, uT: time, ...(o.uniforms || {}) } });
+/* the light on cotton and yarn follows the colors of the background: a, m, b = middle, between, edge (0..1, as on the screen) */
+const T1 = new THREE.Color(), WHITE1 = V(1, 1, 1), air = (a, m, b, dist) => { const f = (v, c) => { T1.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return v.set(T1.r, T1.g, T1.b); }; f(mood.uLow.value, m).lerp(P1.set(.66, .65, .64), .68); f(mood.uHigh.value, a).lerp(WHITE1, .90); f(mood.uRim.value, a).lerp(WHITE1, .7); if (dist) mood.uFar.value.set(dist + 1.5, dist + 24, .62); }, P1 = V();
 
-export { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, ANISO, scene, cam, time, ENV, key, rim, back, bcam, bg, hex, lin3, TEXN, AGAIN, drawn, bake, lay, mood, air, SOFT, softy, OUT };
+export { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, ANISO, scene, cam, time, ENV, key, rim, back, bcam, DOME, hex, lin3, TEXN, AGAIN, drawn, bake, lay, mood, air, SOFT, softy, OUT };

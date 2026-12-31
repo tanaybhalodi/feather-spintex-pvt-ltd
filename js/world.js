@@ -1,5 +1,5 @@
 // The 3D world behind the page. site.js owns the scroll position and the text; this file only draws. Tools are in kit.js, cotton and thread in fiber.js, the process in stages.js.
-import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, bg, hex, air, AGAIN } from './kit.js';
+import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, DOME, hex, air, AGAIN } from './kit.js';
 import * as F from './fiber.js';
 import * as stages from './stages.js';
 import { makeCone } from './cone.js';
@@ -73,7 +73,7 @@ let view, seen = -1, wide = 1;
 const EASE = [[1, 1], [.82, 1], [.68, .6], [.58, .35], [.5, .2]]; let step = 0;
 const best = () => max(1, EASE[step][0] * min(max(devicePixelRatio || 1, 1.75), 3, sqrt((small ? 4.2e6 : 8.2e6) / (w * h))));
 const size = () => { w = innerWidth; h = canvas.clientHeight || innerHeight; asp = w / h; const was = tall; tall = asp < 1; if (was !== tall || run.L === 1) tie(); seen = site.stamp(); wide = max(.56, asp); view = tall ? TALL(fit, h) : LAND(); const r = best(); R.setPixelRatio(r); R.setSize(w, h, false); F.pixel.value = 2 * Math.tan(15 * PI / 180) / (h * r); hang(); };
-const aim = V(); let dist = 16; const shot = (T) => { const [a, b, u] = lane(view, T), m = (i) => mix(a[i], b[i], u), need = max(m(2), m(3) / asp); dist = need * 1.866; cam.aspect = asp; const lx = m(7); cam.position.set(lx + px * .75, m(1) + m(4) + py * .4, dist); aim.set(lx + px * .1, m(1), 0); cam.lookAt(aim); cam.setViewOffset(w, h, -m(5) * w, m(6) * h, w, h); bg.uniforms.c.value.set(.5 + m(5), .52 + m(6)); };
+const aim = V(); let dist = 16; const shot = (T) => { const [a, b, u] = lane(view, T), m = (i) => mix(a[i], b[i], u), need = max(m(2), m(3) / asp); dist = need * 1.866; cam.aspect = asp; const lx = m(7); cam.position.set(lx + px * .75, m(1) + m(4) + py * .4, dist); aim.set(lx + px * .1, m(1), 0); cam.lookAt(aim); cam.setViewOffset(w, h, -m(5) * w, m(6) * h, w, h); DOME[12] = .5 + m(5); DOME[13] = .52 + m(6); };
 
 /* tufts float just behind the corners of every glass panel, so there is always something for the glass to frost */
 const soft = F.wisps(60, () => ({})); let cushions = []; scene.add(soft.g); const hang = () => { cushions = []; reseed(301); for (const p of site.panels()) { const mid = p.at + .8 * clamp((max(p.r[1], 0) + min(p.r[2], 1)) / 2, .05, .75); shot(mid); cam.updateMatrixWorld();
@@ -87,7 +87,7 @@ const draw = (now) => {
   const live = calm ? 0 : t, q = (a, b) => T > a && T < b, up = calm ? 1 : ss(0, 2.8, t);
   if (touch && !calm) { tx = .42 * sin(live * .45); ty = .3 * cos(live * .37); }
   if (seen !== site.stamp()) size();
-  shot(T); { const [a, b, u] = lane(SKY, T), c = [1, 2, 3].map((n) => [0, 1, 2].map((i) => mix(a[n][i], b[n][i], u))); bg.uniforms.a.value.set(...c[0]); bg.uniforms.b.value.set(...c[1]); bg.uniforms.m.value.set(...c[2]); bg.uniforms.s.value = asp; bg.uniforms.k.value = T; air(c[0], c[2], c[1], dist); scene.fog.color.setRGB(...c[2], THREE.SRGBColorSpace); scene.fog.near = dist + 1; scene.fog.far = dist + 42; }
+  shot(T); { const [a, b, u] = lane(SKY, T), c = [1, 2, 3].map((n) => [0, 1, 2].map((i) => mix(a[n][i], b[n][i], u))); DOME.set([...c[0], asp, ...c[2], T, ...c[1], t]); DOME[14] = 1 / canvas.width; DOME[15] = 1 / canvas.height; air(c[0], c[2], c[1], dist); scene.fog.near = dist + 1; scene.fog.far = dist + 42; }
   key.position.set(aim.x - 5, cam.position.y + 6, 9); key.target.position.copy(aim); rim.position.set(aim.x + 6, aim.y + 3, -7); rim.target.position.copy(aim);
 
   const wound = ss(.05, .60, T);

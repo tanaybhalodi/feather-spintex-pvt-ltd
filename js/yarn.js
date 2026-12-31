@@ -3,24 +3,25 @@ import { THREE, PI, sin, cos, min, max, abs, floor, pow, sqrt, hypot, TAU, clamp
 import { cottonTile, combedTile } from './fiber.js';
 
 /* ---------- a thin layer of fibers. The more fibers the light has to pass, the whiter it gets ---------- */
-const THIN = (split) => `uniform sampler2D map;uniform vec3 uA,uD;varying vec3 vN,vT,vB,vW;varying vec3 vQ;${split ? 'varying vec2 vS;' : ''}${SOFT}
+/* cut: the layer ends somewhere on its way, with a ragged edge */
+const THIN = (split, cut) => `uniform sampler2D map;uniform vec3 uA,uD;varying vec3 vN,vT,vB,vW;varying vec3 vQ;${cut ? 'varying float vCut;' : ''}${split ? 'varying vec2 vS;' : ''}${SOFT}
 void main(){${split ? 'float d=(fract(vS.x)*2.-1.)*vS.y,round=1.-d*d;if(round<0.)discard;round=sqrt(round);float lone=smoothstep(.92,1.1,vS.y);' : ''}vec4 c=texture2D(map,vQ.xy),e=texture2D(map,vQ.xy*vec2(.41,2.3)+vec2(.13,.31));float s=smoothstep(.25,.95,.5*(c.a+e.a));vec3 v=normalize(vW),n=normalize(vN);if(dot(n,v)<0.)n=-n;float f=dot(n,v);${split ? 'n=normalize(n+normalize(vB)*d*mix(.35,1.3,lone));' : ''}
  n=normalize(n+((c.x-.5)*normalize(vT)+(c.y-.5)*normalize(vB))*1.3);if(dot(n,v)<.05)n=normalize(n+v*(.05-dot(n,v)));
- float a=1.-exp(-vQ.z${split ? '*mix(.75+.25*round,2.6*round,lone)' : ''}*(.10+1.9*s*s)/(.28+.72*f));gl_FragColor=vec4(haze(fluff(mix(uD,uA,.35+.65*s),n,v,.72+.28*s)*1.04,length(vW)),a);${OUT}}`;
+ float a=1.-exp(-vQ.z${split ? '*mix(.75+.25*round,2.6*round,lone)' : ''}*(.10+1.9*s*s)/(.28+.72*f));${cut ? 'a*=smoothstep(0.,.10,vCut+(s-.6)*.16);if(a<.004)discard;' : ''}gl_FragColor=vec4(haze(fluff(mix(uD,uA,.35+.65*s),n,v,.72+.28*s)*1.04,length(vW)),a);${OUT}}`;
 
 /* a web of fibers that hangs between a wide line and a narrow point and gathers into folds on the way.
    path: three points [x, y]. wide: half its width at both ends (along z). dens: how many fibers. fold: how deep the folds are.
-   split: [number of strands, gap between them at the start, at the end] (1 = they just touch, above 1 = gaps) */
+   split: [number of strands, gap between them at the start, at the end] (1 = they just touch, above 1 = gaps). uTo: how far it has come, 0 to 1.2 */
 export const web = ({ path, wide, dens = 1, fold = .16, tile = .55, split, narrow = 1.15, seg = small ? [46, 60] : [64, 90], light = 0xffffff, dark = 0xd9c9b4 }) => {
   const [n, m] = seg, p = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) p.push(i / n, j / m * 2 - 1, 0); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
   const g = new THREE.BufferGeometry(); g.setIndex(ix); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const L = hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]) + hypot(path[2][0] - path[1][0], path[2][1] - path[1][1]), v2 = (a) => ({ value: new THREE.Vector2(...a) });
-  const o = new THREE.Mesh(g, softy({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { map: { value: combedTile }, uA: { value: lin3(light) }, uD: { value: lin3(dark) }, pa: v2(path[0]), pb: v2(path[1]), pc: v2(path[2]), uWide: v2(wide), uRun: { value: 0 }, uDens: { value: dens } },
-    vertexShader: `uniform vec2 pa,pb,pc,uWide;uniform float uT,uRun,uDens;varying vec3 vN,vT,vB,vW,vQ;${split ? 'varying vec2 vS;' : ''}
+  const o = new THREE.Mesh(g, softy({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { map: { value: combedTile }, uA: { value: lin3(light) }, uD: { value: lin3(dark) }, pa: v2(path[0]), pb: v2(path[1]), pc: v2(path[2]), uWide: v2(wide), uRun: { value: 0 }, uTo: { value: 1.2 }, uDens: { value: dens } },
+    vertexShader: `uniform vec2 pa,pb,pc,uWide;uniform float uT,uRun,uTo,uDens;varying vec3 vN,vT,vB,vW,vQ;varying float vCut;${split ? 'varying vec2 vS;' : ''}
 float W(float u){return mix(uWide.x,uWide.y,smoothstep(0.,1.,pow(u,${narrow.toFixed(2)})));}
 vec3 P(float u,float v){float k=1.-u;vec2 p=k*k*pa+2.*k*u*pb+u*u*pc,t=normalize(2.*k*(pb-pa)+2.*u*(pc-pb)+1e-5),n=vec2(-t.y,t.x);float w=W(u),A=${fold.toFixed(3)}*smoothstep(.02,.45,u)*(1.-smoothstep(.55,1.,u))+min(uWide.y,.06)*.7*smoothstep(.55,1.,u);
  float f=sin(v*7.6+sin(uT*.55+v*2.)*.5+u*2.4)+.55*sin(v*16.7-uT*.43+u*4.+1.)+.25*sin(v*31.+u*7.);return vec3(p+n*A*f*.62,v*w);}
-void main(){float u=position.x,v=position.y,e=.012;${split ? `vS=vec2((v*.5+.5)*${split[0].toFixed(1)},mix(${split[1].toFixed(3)},${split[2].toFixed(3)},smoothstep(0.,1.,u)));` : ''}vec3 p=P(u,v),a=P(min(1.,u+e),v)-P(max(0.,u-e),v),b=P(u,v+e*2.)-P(u,v-e*2.);vec3 n=normalize(cross(a,b));vN=normalMatrix*n;vT=normalMatrix*normalize(a);vB=normalMatrix*normalize(b);
- float thick=uWide.x/W(u);vQ=vec3((u*${L.toFixed(3)}-uRun)*${tile.toFixed(3)},v*uWide.x*${tile.toFixed(3)}+.17,uDens*thick);vec4 q=modelViewMatrix*vec4(p,1.);vW=-q.xyz;gl_Position=projectionMatrix*q;}`, fragmentShader: THIN(split) })); o.frustumCulled = false; o.renderOrder = 3; return o; };
+void main(){float u=position.x,v=position.y,e=.012;vCut=uTo-u;${split ? `vS=vec2((v*.5+.5)*${split[0].toFixed(1)},mix(${split[1].toFixed(3)},${split[2].toFixed(3)},smoothstep(0.,1.,u)));` : ''}vec3 p=P(u,v),a=P(min(1.,u+e),v)-P(max(0.,u-e),v),b=P(u,v+e*2.)-P(u,v-e*2.);vec3 n=normalize(cross(a,b));vN=normalMatrix*n;vT=normalMatrix*normalize(a);vB=normalMatrix*normalize(b);
+ float thick=uWide.x/W(u);vQ=vec3((u*${L.toFixed(3)}-uRun)*${tile.toFixed(3)},v*uWide.x*${tile.toFixed(3)}+.17,uDens*thick);vec4 q=modelViewMatrix*vec4(p,1.);vW=-q.xyz;gl_Position=projectionMatrix*q;}`, fragmentShader: THIN(split, 1) })); o.frustumCulled = false; o.renderOrder = 3; return o; };
 
 /* fibers that ride on a roller: r = radius, l = length. It turns with the roller it is put on. a0..a1 = the part of the roller that carries them */
 export const film = (r, l, { dens = .7, tile = .6, seg = 120, light = 0xffffff, dark = 0xd9c9b4, a0 = 0, a1 = TAU } = {}) => { const g = new THREE.CylinderGeometry(r, r, l, seg, 1, true, a0, a1 - a0), n = g.attributes.normal, T = []; for (let i = 0; i < n.count; i++) T.push(n.getZ(i), 0, -n.getX(i)); g.setAttribute('tan', new THREE.Float32BufferAttribute(T, 3));

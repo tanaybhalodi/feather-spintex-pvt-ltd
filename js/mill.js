@@ -1,5 +1,5 @@
 // The mill in figures: a hall of spindles, the cartons of one day, the way to other countries, and the certificates.
-import { THREE, PI, sin, cos, min, max, abs, floor, pow, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, small, SOFT, softy, OUT, lin3 } from './kit.js';
+import { THREE, PI, sin, cos, min, max, abs, floor, pow, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, small, mood, SOFT, softy, OUT, lin3 } from './kit.js';
 import * as F from './fiber.js';
 import { copMap, rovingMap, rope } from './yarn.js';
 import { cardboard, print, front, label } from './carton.js';
@@ -29,8 +29,8 @@ export const hall = function* () {
   const PO = 8 * SP, posts = flock([[fuse([at(new THREE.Mesh(new THREE.BoxGeometry(.62, 5.4, .30)), 0, -.05, 0), at(new THREE.Mesh(new THREE.BoxGeometry(1.7, .14, .34)), 0, 2.84, 0), at(new THREE.Mesh(new THREE.BoxGeometry(1.7, .14, .34)), 0, 2.84, PO / 2)]), CREAM], [fuse([at(new THREE.Mesh(new THREE.BoxGeometry(.64, .30, .32)), 0, 1.1, 0), at(new THREE.Mesh(new THREE.BoxGeometry(.64, .06, .32)), 0, -.60, 0)]), CLAY]], 22, () => 0); real.add(posts.g); copy(posts); yield;
   const cots = flock([[fuse([-1, 1].flatMap((s) => [at(rod(.115, .40, NAVY, small ? 14 : 20), s * .60, .60, 0, PI / 2), at(rod(.095, .40, NAVY, small ? 14 : 20), s * .60, .36, 0, PI / 2), at(rod(.03, .62, steel, 8), s * .60, .60, 0, PI / 2)])), std({ color: 0x1b3a66, roughness: .4, envMapIntensity: 1 })]], (NEAR + 14) * 2, () => 0); real.add(cots.g); yield;
   const LP = 3 * SP, lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(.20, .05, 2.05), lamp(0xffe9d2), 60), lamps2 = new THREE.InstancedMesh(lamps.geometry, lamps.material, 60); lamps2.instanceMatrix = lamps.instanceMatrix; lamps.frustumCulled = lamps2.frustumCulled = false; real.add(lamps); glass.add(lamps2); yield;
-  /* the dark floor. It fades out at its edges, so it has no end */
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 120), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v;void main(){vec2 e=abs(v*2.-1.);gl_FragColor=vec4(.0048,.0065,.0103,.86*(1.-smoothstep(.30,.95,e.x))*smoothstep(0.,.62,v.y));${OUT}}` })); at(ground, 0, FLOOR, -46, -PI / 2); ground.renderOrder = -2; g.add(ground); const end = glow(0xffc394, 46, .60, 0, 1.2, -66), low = glow(0xffb98a, 30, .22, 0, -5, -62); g.add(end, low); yield;
+  /* the dark floor. It fades out at its edges and with the distance, like the rows on it, so it has no end */
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 120), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uFar: mood.uFar }, vertexShader: 'varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=vec3(uv,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: `varying vec3 v;uniform vec3 uFar;void main(){vec2 e=abs(v.xy*2.-1.);gl_FragColor=vec4(.0048,.0065,.0103,.86*(1.-smoothstep(.30,.95,e.x))*smoothstep(0.,.62,v.y)*(1.-smoothstep(uFar.x,uFar.y+18.,v.z)));${OUT}}` })); at(ground, 0, FLOOR, -46, -PI / 2); ground.renderOrder = -2; g.add(ground); const end = glow(0xffc394, 46, .60, 0, 1.2, -66), low = glow(0xffb98a, 30, .22, 0, -5, -62); g.add(end, low); yield;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), S = V();
   /* where the eye stands between the rows, and how far it turns towards one of them */
   const EYE = [-.75, 9.6], UPY = V(0, 1, 0), E = V();
@@ -39,8 +39,8 @@ export const hall = function* () {
     { let k = 0; for (const s of [1, -1]) for (const [x, side] of X) for (let i = 0; i < NEAR; i++) { const z = FRONT - i * SP + step, xa = s * (x - side * .10); M.compose(P.set(s * x, .19, z), Q.identity(), S.set(1, .34, 1)); t1.setMatrixAt(k++, M); M.compose(P.set(s * x, .88, z), Q, S.set(1, .32, 1)); t1.setMatrixAt(k++, M); } t1.instanceMatrix.needsUpdate = true; }
     for (let i = 0; i < 22; i++) posts.set(i, (i % 2 ? 1 : -1) * cx, 0, FRONT + 2 - floor(i / 2) * PO + go % PO, 0, 0, 0, 1); posts.done(); for (let i = 0; i < cots.n; i++) cots.set(i, (i % 2 ? 1 : -1) * cx, 0, FRONT - floor(i / 2) * SP + step, 0, 0, 0, 1); cots.done();
     for (let i = 0; i < 60; i++) setAt(lamps, i, (i % 2 ? 1 : -1) * cx, 4.35, FRONT + 2 - floor(i / 2) * LP + go % LP, 0, 0, 0, 1); lamps.instanceMatrix.needsUpdate = true; },
-    /* the floor mirrors the hall only while the eye is above it */
-    above: (y) => { glass.visible = ground.visible = low.visible = y > FLOOR + .1; lamps.visible = y < 4.3; } };
+    /* the floor mirrors the hall only while the eye is above it. The light at the end of the hall belongs to the view between the rows: seen from high above it would show the far ends as dark towers */
+    above: (y) => { const k = 1 - ss(2, 8, y); end.material.opacity = .60 * k; low.material.opacity = .22 * k; glass.visible = ground.visible = low.visible = y > FLOOR + .1; lamps.visible = y < 4.3; } };
 };
 
 /* ================= the cartons of one day ================= */

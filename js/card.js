@@ -53,5 +53,5 @@ export const card = function* () {
     for (let i = 0; i < n1; i++) { const d = tufts.L[i], u = frac(d.h + live * .035 + t * .5), y = mix(3.0, -.52, u); tufts.set(i, cx + d.x * mix(1.5, 1, u), y, d.z * mix(.42, 1, ss(3.0, 2.0, y)), d.a + live * d.v * .3, d.a, u * 3, d.s * ss(0, .05, u) * mix(1.1, .9, u)); }
     for (let i = 0; i < n2; i++) { const d = tufts.L[n1 + i], u = frac(d.h + live * .5 + t * 3), a = mix(-190, 38, u) * RAD, r = LIK[2] + d.r + .03; tufts.set(n1 + i, LIK[0] + r * cos(a), LIK[1] + r * sin(a), d.z * 1.2, a, d.a, 0, d.s * ss(0, .1, u) * ss(1, .7, u)); } tufts.done();
     dust.userData.L.forEach((d, i) => { const u = frac(d.h + live * .5); setAt(dust, i, LIK[0] + d.x * (1 + .4 * u), LIK[1] - .52 - .78 * u * u, d.z, live * d.v, d.v, 0, d.s * ss(0, .1, u) * ss(1, .8, u)); }); dust.instanceMatrix.needsUpdate = true;
-    veil.material.uniforms.uRun.value = live * .8 + t * 4; mat.material.uniforms.uRun.value = live * .08 + t * .8; } };
+    veil.material.uniforms.uRun.value = live * .8 + t * 4; veil.material.uniforms.uTo.value = 1.2 * ss(.50, .70, t); veil.visible = t > .50; mat.material.uniforms.uRun.value = live * .08 + t * .8; } };
 };
