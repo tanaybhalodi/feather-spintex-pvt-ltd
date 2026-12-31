@@ -1,6 +1,6 @@
 // Text, scroll position and buttons. Works with or without the 3D (world.js).
 {
-const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement; root.classList.remove('flat');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { if (a === b) return x >= a ? 1 : 0; const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 

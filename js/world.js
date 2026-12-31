@@ -78,9 +78,10 @@ const soft = F.wisps(60, () => ({})); let cushions = []; scene.add(soft.g); cons
   for (const [u, v, dx, dy, r, z] of [[1, 0, -26, 4, 44, -1.0], [0, 1, 24, -28, 54, .4], [1, 1, -100, 14, 26, -.4]]) { const k = small ? .85 : 1, x = p.x + u * p.w + dx * k, y = p.y + v * p.h + dy * k, q = V(x / w * 2 - 1, 1 - y / h * 2, .5).unproject(cam).sub(cam.position).normalize(), d = (z - cam.position.z) / q.z, m = V().copy(cam.position).addScaledVector(q, d); cushions.push({ x: m.x, y: m.y, z: m.z, s: r * k * d * .5359 / h * 1.15, c: rr(0, 6), h: rr(0, 6), a: p.at + .8 * p.r[0] - .35, b: p.at + .8 * min(p.r[3], 1.25) + .15 }); } } };
 
 /* ---------- one frame ---------- */
-const born = performance.now(); let T = site.where(), last = born;
+/* until the visitor scrolls, the camera stands exactly where the page is, also when the page gets its size late, such as in a frame */
+const born = performance.now(), top0 = scrollY; let T = site.where(), last = born, fresh = true;
 const draw = (now) => {
-  const dt = min(.05, (now - last) / 1000); last = now; const t = time.value = (now - born) / 1000, k = calm ? 1 : 1 - exp(-dt * 6.5), goal = site.where(); T += (goal - T) * k; if (abs(goal - T) > 2.2) T = goal - Math.sign(goal - T) * 2.2; px += (tx - px) * (1 - exp(-dt * 4)); py += (ty - py) * (1 - exp(-dt * 4));
+  const dt = min(.05, (now - last) / 1000); last = now; const t = time.value = (now - born) / 1000, k = calm ? 1 : 1 - exp(-dt * 6.5), goal = site.where(); fresh = fresh && scrollY === top0; T += (goal - T) * (fresh ? 1 : k); if (abs(goal - T) > 2.2) T = goal - Math.sign(goal - T) * 2.2; px += (tx - px) * (1 - exp(-dt * 4)); py += (ty - py) * (1 - exp(-dt * 4));
   const live = calm ? 0 : t, q = (a, b) => T > a && T < b, up = calm ? 1 : ss(0, 2.8, t);
   if (touch && !calm) { tx = .42 * sin(live * .45); ty = .3 * cos(live * .37); }
   if (seen !== site.stamp()) size();
