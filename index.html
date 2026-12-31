@@ -1,230 +1,203 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="flat">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Feather Spintex: cotton yarn from bale to cone</title>
 <!-- Keeps this draft out of search engines. Delete the next line on the live site -->
 <meta name="robots" content="noindex">
-<meta name="description" content="Feather Spintex spins cotton yarn for weavers and knitters. Travel through the mill from raw cotton to finished cone, compare yarn types and request a quote.">
-<meta name="theme-color" content="#14171c">
-<!-- What WhatsApp and others show when the link is shared. On the live site, write the full address in front of film/share.jpg -->
+<meta name="description" content="Feather Spintex spins cotton yarn for weavers and knitters. Follow the fiber from the cotton boll to the finished cone.">
+<meta name="theme-color" content="#7a2716">
+<!-- What WhatsApp and others show when the link is shared. On the live site, write the full address in front of img/share.jpg -->
 <meta property="og:title" content="Feather Spintex: cotton yarn from bale to cone">
-<meta property="og:description" content="Travel through the mill, from an open cotton boll to the finished cone.">
-<meta property="og:image" content="film/share.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%231e2229'/%3E%3Cg fill='none' stroke='%23f9f9f7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 8h10l4 19H9zM12 13l12 2.600M11 18l14 3'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:description" content="Follow the fiber from the cotton boll to the finished cone.">
+<meta property="og:image" content="img/share.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23c25730'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M8 30C12 20 18 11 28 6M12.500 22C9 17 11 10 16 7M17 16.500C15 11 18 7 23 5M13 21.500c5 2 11 0 13.500-5M18 15.500c4 1 8-1 10-5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" as="font" type="font/woff2" href="fonts/montserrat.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/inter.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
-<script>/* the film is switched on before the first paint, and only where it can run */
-  try { if (document.createElement('canvas').getContext('webgl2')) document.documentElement.classList.add('live'); } catch (e) {}
-</script>
+<!-- "flat" = still pictures instead of 3D. It is taken away here, so it only stays where JavaScript is off -->
+<script>document.documentElement.classList.remove('flat')</script>
+<noscript><style>.menu,[data-catalog]{display:none!important}</style></noscript>
+<!-- the files for the first screen, fetched together instead of one after the other -->
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/kit.js">
+<link rel="modulepreload" href="js/three.module.min.js">
+<link rel="modulepreload" href="js/fiber.js">
+<link rel="modulepreload" href="js/parts.js">
+<link rel="modulepreload" href="js/views.js">
+<link rel="modulepreload" href="js/cone.js">
+<link rel="modulepreload" href="js/stages.js">
+<link rel="modulepreload" href="js/plant.js">
 </head>
-
 <!--
   HOW THIS PAGE WORKS
-  Every <section class="scene" data-room="..."> is one room of the film. The rooms are pictures with depth in film/, their camera moves are in js/shots.js.
-  While you scroll through a section, its progress runs from 0 to 1. A .card shows between data-from and data-to, on a sheet of frosted glass drawn by js/film.js.
-  Without WebGL or JavaScript the same page reads top to bottom, with a still of each room.
-
-  class="confirm"    an example figure or claim. Check it, then delete the class (keep the text).
-  class="todo"       an empty slot, such as the mill address. Replace the text, then delete the class.
-  body class="draft" shows a button in the footer that steps through them. Delete it on the live site.
+  A <section class="scene"> is a tall stretch of scroll. Its glass card is pinned over the live 3D world behind the page (world.js).
+  --h      how long the scene is
+  data-r   when a card comes and goes: [starts to show, fully there, starts to leave, gone], as a share of the scene (0..1)
+  data-on  when each small label, figure or row lights up
+  data-count  a figure that counts up. The final number stands in the text
+  class="confirm"  an example figure or claim. Check it, then delete the class and keep the text
+  class="todo"     an empty slot, such as the address of the mill. Fill it in, then delete the class
+  The menu links go to the id without "s-", such as #mill.
+  Where 3D is not available, the same page shows a still picture of every scene.
 -->
-<body class="draft">
-<a class="skip" href="#process">Skip to content</a>
-<picture class="poster" aria-hidden="true"><source media="(min-aspect-ratio: 4/5) and (min-width: 560px)" srcset="film/boll-wide-still.webp"><img src="film/boll-tall-still.webp" alt="" fetchpriority="high"></picture>
-<canvas id="film" aria-hidden="true"></canvas>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
 
-<!-- Navigation ------------------------------------------------------------ -->
-<nav class="nav" data-pane aria-label="Main">
-  <a class="logo" href="#top"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 5h12l5 23H7z"/><path d="M11 11l14 3M10 16l16 3.600M9 21l18 4"/><path d="M14 31h8"/></svg><span>Feather Spintex</span></a>
-  <div class="links">
-    <a href="#process">The Process</a><a href="#quality">Machinery &amp; Quality</a><a href="#sustainability">Sustainability</a><a href="#products">Products</a>
-  </div>
-  <a class="btn small" href="#quote" aria-label="Request a Quote"><span class="long">Request a&nbsp;</span>Quote</a>
-  <button class="menu" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menu"><i></i><i></i></button>
-</nav>
-<div class="sheet" id="sheet" hidden>
-  <a href="#process">The Process</a><a href="#quality">Machinery &amp; Quality</a><a href="#sustainability">Sustainability</a><a href="#products">Products</a><a class="btn" href="#quote">Request a Quote</a>
-</div>
+<!-- first screen while the 3D is prepared -->
+<div id="load" role="status"><div class="glass"><svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><use href="#feather"/></svg><b>Feather Spintex</b><span class="bar"><i></i></span><span class="sr">Loading</span></div></div>
 
-<!-- The thread that joins the six stages -->
-<nav class="rail" aria-label="Stages of spinning"><svg aria-hidden="true"><path class="faint"/><path class="spun"/></svg><ol>
-  <li><a href="#stage-1"><b>1</b><span>Blow room</span></a></li><li><a href="#stage-2"><b>2</b><span>Carding</span></a></li><li><a href="#stage-3"><b>3</b><span>Drawing</span></a></li><li><a href="#stage-4"><b>4</b><span>Roving</span></a></li><li><a href="#stage-5"><b>5</b><span>Spinning</span></a></li><li><a href="#stage-6"><b>6</b><span>Winding</span></a></li>
-</ol></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="feather" viewBox="0 0 36 36"><g fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path d="M6 32C10 21 17 11 29 5"/><path d="M10.500 23C6.500 17.500 8.500 10 14 6.500M15.500 16.500C13 11 16 6.500 21.500 4M11 22.500c5.500 2.500 12.500.500 15.500-5M16.500 15.500c4.500 1.500 9.500-.500 12-5"/></g></symbol>
+  <symbol id="down" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" d="M8 2.500v11M3.500 9 8 13.500 12.500 9"/></symbol>
+</svg>
 
-<!-- Opening shot: an open cotton boll ------------------------------------------------ -->
-<header class="scene" data-room="boll" id="top" style="--len:2.5">
-  <img class="still" src="film/boll-wide-still.webp" alt="An open cotton boll in a field at sunrise" loading="lazy">
-  <div class="card hero" data-from="-1" data-to=".34">
-    <h1>Precision Engineered from Fiber to Thread</h1>
-    <p><span class="confirm">50,000+ spindles running every day</span>, spinning <span class="confirm">export-quality</span> cotton yarn for weavers and knitters.</p>
-    <div class="actions"><a class="btn" href="#process">Explore the Process</a><button class="btn glass" type="button" data-catalog>Download Product Catalog</button></div>
-  </div>
-  <article class="card" data-from=".42" data-to=".84">
-    <h2>From Bale to Cone</h2>
-    <p>Six stages turn a pressed bale of cotton into yarn on a cone. Scroll through the mill and follow the terracotta dyed cotton: it starts in a bale and ends as finished yarn.</p>
-  </article>
-  <i class="mark" id="process" style="--at:.6"></i>
+<a class="skip" href="#boll">Skip to the process</a>
+<header class="head glass">
+  <a class="logo" href="#home" aria-label="Feather Spintex, back to the top"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#feather"/></svg><b>Feather<span>Spintex</span></b></a>
+  <nav aria-label="Main"><a href="#boll">The Process</a><a href="#mill">Machinery &amp; Quality</a><a href="#green">Sustainability</a><a href="#yarns">Products</a></nav>
+  <a class="btn main" href="#quote">Request a Quote</a>
+  <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sheet"><i></i></button>
 </header>
-
-<p class="no3d" id="no3d" hidden>The moving version of this page needs a browser with graphics acceleration switched on. Here is the same tour in pictures.</p>
+<nav class="sheet glass" id="sheet" aria-label="Menu" hidden><a href="#boll">The Process</a><a href="#mill">Machinery &amp; Quality</a><a href="#green">Sustainability</a><a href="#yarns">Products</a><a href="#quote">Request a Quote</a></nav>
+<nav class="gauge" id="gauge" aria-label="Scenes"></nav>
 
 <main>
-<section class="scene" data-room="open" aria-labelledby="h-1">
-  <img class="still" src="film/open-wide-still.webp" alt="Rows of opened cotton bales with a bale opener working over them" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 1 of 6</p>
-    <h3 id="h-1">Raw Cotton Selection &amp; Blow Room</h3>
-    <p>Bales are chosen and laid down together so each mix is even. Machines open the pressed cotton into fine tufts, clean out seed fragments, leaf and dust, and blend the lot.</p>
-    <dl><div><dt>Goes in</dt><dd>Pressed cotton bales</dd></div><div><dt>Comes out</dt><dd>Clean, blended tufts</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-1"></i>
-</section>
-
-<section class="scene" data-room="card" aria-labelledby="h-2">
-  <img class="still" src="film/card-wide-still.webp" alt="A thin web of cotton leaves the carding machine and closes into one sliver" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 2 of 6</p>
-    <h3 id="h-2">Carding</h3>
-    <p>Wire-covered cylinders open the tufts until the fibers are almost single. Dust and small knots come away, and the thin web that is left is gathered into a soft rope called sliver.</p>
-    <dl><div><dt>Goes in</dt><dd>Clean tufts</dd></div><div><dt>Comes out</dt><dd>Card sliver, about 30,000 fibers thick</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-2"></i>
-</section>
-
-<section class="scene" data-room="draw" aria-labelledby="h-3">
-  <img class="still" src="film/draw-wide-still.webp" alt="Cans full of coiled cotton sliver in front of a draw frame" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 3 of 6</p>
-    <h3 id="h-3">Drawing &amp; Combing</h3>
-    <p>The draw frame pulls several slivers together, each pair of rollers faster than the last. That lays the fibers parallel. For combed yarn, a comber also removes the short fibers.</p>
-    <dl><div><dt>Goes in</dt><dd>Six to eight card slivers</dd></div><div><dt>Comes out</dt><dd>One even drawn sliver</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-3"></i>
-</section>
-
-<section class="scene" data-room="rove" aria-labelledby="h-4">
-  <img class="still" src="film/rove-wide-still.webp" alt="A long speed frame with rows of soft terracotta roving bobbins" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 4 of 6</p>
-    <h3 id="h-4">Roving (Simplex)</h3>
-    <p>The speed frame, also called a simplex, draws the sliver out into a much thinner strand. It adds a slight twist, just enough to hold the fibers together on the bobbin.</p>
-    <dl><div><dt>Goes in</dt><dd>Drawn sliver</dd></div><div><dt>Comes out</dt><dd>Roving, about 4,000 fibers thick</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-4"></i>
-</section>
-
-<section class="scene" data-room="spin" aria-labelledby="h-5">
-  <img class="still" src="film/spin-wide-still.webp" alt="A ring spinning frame with hundreds of spindles in a row" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 5 of 6</p>
-    <h3 id="h-5">Ring Spinning / Open-End Spinning</h3>
-    <p>Here roving becomes yarn. Rollers draft it to its final count, fast spindles twist it tight, and it winds onto a bobbin. Open-end spinning makes coarser yarn straight from sliver.</p>
-    <dl><div><dt>Goes in</dt><dd>Roving, or sliver for <span class="whole">open-end</span></dd></div><div><dt>Comes out</dt><dd>Yarn, about 120 fibers thick</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-5"></i>
-</section>
-
-<section class="scene" data-room="wind" aria-labelledby="h-6">
-  <img class="still" src="film/wind-wide-still.webp" alt="A winding machine filling large cones of yarn" loading="lazy">
-  <article class="card" data-from=".20" data-to=".80">
-    <p class="step">Stage 6 of 6</p>
-    <h3 id="h-6">Winding, Conditioning &amp; Packaging</h3>
-    <p>Yarn winds from small ring bobbins onto large cones while sensors cut out thick and thin places. The cones are conditioned with moisture and packed for export.</p>
-    <dl><div><dt>Goes in</dt><dd>Yarn on ring bobbins</dd></div><div><dt>Comes out</dt><dd>Cones in export cartons</dd></div></dl>
-  </article>
-  <i class="mark" id="stage-6"></i>
-</section>
-
-<!-- The spinning hall: figures, proof, sustainability ----------------------------- -->
-<section class="scene" data-room="hall" style="--len:4.6">
-  <img class="still" src="film/hall-wide-still.webp" alt="Long rows of spinning frames in the evening" loading="lazy">
-  <h2 class="card title" data-from=".07" data-to=".36">Machinery &amp; Quality</h2>
-  <ul class="figures">
-    <li class="card tile" data-from=".09" data-to=".36"><strong class="confirm"><span data-count="50000">50,000</span>+</strong><span>Total spindles</span></li>
-    <li class="card tile" data-from=".11" data-to=".36"><strong class="confirm"><span data-count="28">28</span></strong><span>Metric tons a day</span></li>
-    <li class="card tile" data-from=".13" data-to=".36"><strong class="confirm"><span data-count="25">25</span>+</strong><span>Export countries</span></li>
-    <li class="card tile" data-from=".15" data-to=".36"><strong class="confirm"><span data-count="3">3</span></strong><span>Certifications</span></li>
-  </ul>
-  <div class="card proof" data-from=".39" data-to=".64">
-    <h3>Tested on every lot</h3>
-    <p class="confirm">Yarn count, strength, evenness, thick and thin places, hairiness and twist.</p>
-    <ul class="tags"><li class="confirm">OEKO-TEX</li><li class="confirm">GOTS</li><li class="todo">ISO: add which standard</li></ul>
-    <p class="todo">Machine makes and models to add</p>
+<section class="scene" id="s-home" data-scene="Home" style="--h:190vh"><div class="pin" id="home">
+  <img class="still" src="img/still-home.webp" alt="" loading="lazy" style="--r:1.059">
+  <div class="hero">
+    <h1 data-r="-1 -1 .20 .48">Precision Engineered from Fiber to Thread</h1>
+    <div class="glass" data-r="-1 -1 .20 .48">
+      <p>50,000+ spindles running every day, spinning <span class="nb">export-quality</span> cotton yarn for weavers and knitters.</p>
+      <a class="down" href="#boll" aria-label="Explore the Process"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#down"/></svg></a>
+      <div class="act"><a class="btn main" href="#boll">Explore the Process</a><button class="btn clear" type="button" data-catalog>Download Product Catalog</button></div>
+    </div>
   </div>
-  <div class="card green" data-from=".67" data-to=".92">
-    <h2>Sustainability</h2>
-    <dl class="list"><div><dt>Organic cotton</dt><dd class="confirm">Kept separate and traceable from bale to cone.</dd></div><div><dt>Less waste</dt><dd class="confirm">Short fiber from carding and combing is sold on for reuse.</dd></div><div><dt>Energy</dt><dd class="confirm">Power use is tracked per kilogram of yarn.</dd></div></dl>
-  </div>
-  <i class="mark" id="quality" style="--at:.24"></i><i class="mark" id="sustainability" style="--at:.79"></i>
-</section>
+</div></section>
 
-<!-- The four yarns ------------------------------------------------------------------- -->
-<section class="scene" data-room="yarn" style="--len:4.4">
-  <img class="still" src="film/yarn-wide-still.webp" alt="Four cones of yarn on a table by a window" loading="lazy">
-  <h2 class="card title" data-from=".04" data-to=".94">Yarns We Spin</h2>
-  <ul class="products">
-    <li class="card" data-from=".06" data-to=".27"><h3>100% Combed Cotton Yarn</h3><p class="ne confirm">Ne 20s to 80s</p><p>Smooth and strong, for shirting and fine knits.</p><a class="btn glass" href="#quote" data-yarn="100% Combed Cotton Yarn">Request a quote</a></li>
-    <li class="card" data-from=".29" data-to=".49"><h3>Carded Weaving Yarn</h3><p class="ne confirm">Ne 20s to 40s</p><p>Hard-wearing, for sheeting, workwear and home textiles.</p><a class="btn glass" href="#quote" data-yarn="Carded Weaving Yarn">Request a quote</a></li>
-    <li class="card" data-from=".51" data-to=".71"><h3>Compact Spun Yarn</h3><p class="ne confirm">Ne 30s to 80s</p><p>Low hairiness and a clean surface, for fine woven fabric.</p><a class="btn glass" href="#quote" data-yarn="Compact Spun Yarn">Request a quote</a></li>
-    <li class="card" data-from=".73" data-to=".94"><h3>Organic / Melange Yarns</h3><p class="ne confirm">Ne 20s to 40s</p><p>Organic cotton and blended shades, for knitwear.</p><a class="btn glass" href="#quote" data-yarn="Organic / Melange Yarn">Request a quote</a></li>
-  </ul>
-  <i class="mark" id="products" style="--at:.17"></i>
-</section>
+<section class="scene" id="s-boll" data-scene="The cotton" data-glass="light" data-at=".34" style="--h:270vh"><div class="pin" id="boll">
+  <img class="still" src="img/still-boll.webp" alt="" loading="lazy" style="--r:0.780">
+  <div class="say glass l" data-r="-.14 .04 .80 .92"><h2>From Bale to Cone</h2><p>Every thread starts inside a cotton boll. Scroll on and follow the fiber through six stages, until it is yarn on a finished cone.</p></div>
+</div></section>
 
-<!-- Dispatch: the inquiry form --------------------------------------------------------- -->
-<section class="scene last" data-room="pack">
-  <img class="still" src="film/pack-wide-still.webp" alt="Export cartons and finished cones at the loading door" loading="lazy">
-  <i class="mark" id="quote"></i>
-  <div class="desk">
-    <form id="inquiry" class="panel" novalidate>
-      <h2 class="full">Request a Quote</h2>
-      <p class="full lead">Tell us the yarn, the count and how much you need.</p>
-      <noscript><p class="full">This form needs JavaScript. Please use the phone number or email below.</p></noscript>
-      <p class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" enterkeyhint="next" required></p>
-      <p class="field"><label for="company">Company</label><input id="company" name="company" autocomplete="organization" enterkeyhint="next" required></p>
-      <p class="field full"><label for="reply">Email or phone</label><input id="reply" name="reply" autocapitalize="off" enterkeyhint="next" required></p>
-      <p class="field"><label for="count">Required yarn count</label><input id="count" name="count" placeholder="Ne 30s combed" enterkeyhint="next" required></p>
-      <p class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" placeholder="5 metric tons a month" enterkeyhint="next" required></p>
-      <p class="field full"><label for="message">Message</label><textarea id="message" name="message" rows="3" placeholder="End use, delivery port, target date"></textarea></p>
-      <p class="full"><button class="btn wide" type="submit">Prepare Inquiry</button></p>
-      <p class="full problem" id="problem" role="alert" hidden></p>
-      <div class="full ready" id="ready" role="status" hidden>
-        <h3>Not sent yet</h3>
-        <p>This form is not connected to the mill's inbox yet. Copy your inquiry to keep it.</p>
-        <pre id="summary"></pre>
-        <button class="btn glass" type="button" id="copy">Copy inquiry</button>
-      </div>
-    </form>
-    <footer class="panel footer">
-      <div><p class="brand">Feather Spintex Pvt Ltd</p><p>Cotton yarn for weavers and knitters.</p></div>
-      <div><h3>Mill address</h3><p class="todo">Street, town, state and PIN to add</p></div>
-      <div><h3>Contact</h3><p class="todo">Phone to add</p><p class="todo">Email to add</p></div>
-      <div><h3>Certifications</h3><p class="confirm">OEKO-TEX, GOTS, ISO</p></div>
-      <div class="quick"><h3>Quick links</h3><p><a href="#process">The Process</a></p><p><a href="#quality">Machinery &amp; Quality</a></p><p><a href="#sustainability">Sustainability</a></p><p><a href="#products">Products</a></p></div>
-      <p id="draftnote" hidden><button class="btn glass" type="button" id="draftopen"><span id="draftnumber"></span>&nbsp;details to confirm</button></p>
-      <p class="fine">The rooms on this page are computer-made 3D scenes, not photographs of the mill.</p>
-    </footer>
-  </div>
+<section class="scene" id="s-open" data-scene="Blow room" data-glass="navy" data-at=".18" style="--h:470vh"><div class="pin">
+  <img class="still" src="img/still-open.webp" alt="" loading="lazy" style="--r:0.858">
+  <div class="say end glass" data-r="-.14 .02 .92 1"><nav class="steps" data-step="open"></nav><h2>Raw Cotton Selection &amp; Blow Room</h2><p>Bales are chosen so that every mix is even. Machines open the pressed cotton into fine tufts, clean out seed, leaf and dust, and blend the lot.</p><div class="chips" data-on=".15 .64 .82"><span>Opened</span><span>Cleaned</span><span>Blended</span></div></div>
+</div></section>
+
+<section class="scene" id="s-card" data-scene="Carding" data-glass="light" data-at=".20" style="--h:340vh"><div class="pin">
+  <img class="still" src="img/still-card.webp" alt="" loading="lazy" style="--r:0.883">
+  <div class="say glass l" data-r="-.14 .02 .92 1"><nav class="steps" data-step="card"></nav><h2>Carding</h2><p>Cylinders covered in fine wire comb the tufts until the fibers are almost single. Dust and small knots come away, and the thin web closes into a soft rope called sliver.</p><div class="chips" data-on=".10 .34 .66"><span>Single fibers</span><span>Dust out</span><span>Sliver</span></div></div>
+</div></section>
+
+<section class="scene" id="s-draw" data-scene="Drawing" data-glass="teal" data-at=".20" style="--h:440vh"><div class="pin">
+  <img class="still" src="img/still-draw.webp" alt="" loading="lazy" style="--r:0.883">
+  <div class="say end glass" data-r="-.14 .02 .92 1"><nav class="steps" data-step="draw"></nav><h2>Drawing &amp; Combing</h2><p>The draw frame pulls six to eight slivers together, each pair of rollers faster than the last, so the fibers lie parallel. For combed yarn, a comber also takes out the short ones.</p><div class="chips" data-on=".08 .56 .84"><span>Six in</span><span>Combed</span><span>One even rope</span></div></div>
+</div></section>
+
+<section class="scene" id="s-rove" data-scene="Roving" data-at=".40" style="--h:290vh"><div class="pin">
+  <img class="still" src="img/still-rove.webp" alt="" loading="lazy" style="--r:0.883">
+  <div class="say glass" data-r="-.14 .02 .92 1"><nav class="steps" data-step="rove"></nav><h2>Roving (Simplex)</h2><p>The speed frame, also called a simplex, draws the sliver into a much thinner strand. It adds a slight twist, just enough to hold the fibers together on the bobbin.</p><div class="chips" data-on=".08 .34 .66"><span>Thinner</span><span>First twist</span><span>On bobbin</span></div></div>
+</div></section>
+
+<section class="scene" id="s-spin" data-scene="Spinning" data-glass="navy" data-at=".50" style="--h:400vh"><div class="pin">
+  <img class="still" src="img/still-spin.webp" alt="" loading="lazy" style="--r:0.883">
+  <div class="say end glass" data-r="-.14 .02 .92 1"><nav class="steps" data-step="spin"></nav><h2><span class="nb">Ring Spinning /</span> <span class="nb">Open-End Spinning</span></h2><p>Rollers draft the roving to its final count, fast spindles twist it tight, and it winds onto a bobbin. Open-end spinning makes coarser yarn straight from sliver.</p><div class="chips" data-on=".08 .40 .72"><span>Final count</span><span>Twisted</span><span>Wound</span></div></div>
+</div></section>
+
+<section class="scene" id="s-wind" data-scene="Winding" data-glass="light" data-at=".28" style="--h:500vh"><div class="pin">
+  <img class="still" src="img/still-wind.webp" alt="" loading="lazy" style="--r:0.883">
+  <div class="say glass l" data-r="-.14 .02 .95 1"><nav class="steps" data-step="wind"></nav><h2>Winding, Conditioning &amp; Packaging</h2><p>Yarn from many small bobbins becomes one large cone while sensors cut out thick and thin places. The cones take on a little moisture and are packed for export.</p><div class="chips" data-on=".10 .54 .86"><span>Cleared</span><span>Conditioned</span><span>Packed</span></div></div>
+</div></section>
+
+<section class="scene" id="s-mill" data-scene="The mill" data-glass="coal" data-at=".06" style="--h:560vh"><div class="pin" id="mill">
+  <img class="still" src="img/still-mill.webp" alt="" loading="lazy" style="--r:0.990">
+  <div class="say glass" data-r="-.14 .02 .92 1"><h2>Machinery &amp; Quality</h2><p class="lead">Long rows of spindles, tons of yarn, and cartons on their way around the world.</p>
+    <ul class="facts" data-on=".02 .30 .53 .78">
+      <li><b class="confirm"><i data-count="50000">50,000</i>+</b><span>Total spindles</span></li>
+      <li><b class="confirm"><i data-count="28">28</i></b><span>Metric tons a day</span></li>
+      <li><b class="confirm"><i data-count="25">25</i>+</b><span>Export countries</span></li>
+      <li><b class="confirm"><i data-count="3">3</i></b><span>Certifications</span></li>
+    </ul></div>
+</div></section>
+
+<section class="scene" id="s-test" data-scene="Tested" data-glass="light" data-at=".45" style="--h:300vh"><div class="pin">
+  <img class="still" src="img/still-test.webp" alt="" loading="lazy" style="--r:0.804">
+  <div class="say end glass l" data-r="-.14 .02 .92 1"><h2>Tested on every lot</h2><p class="confirm">Yarn count, strength, evenness, thick and thin places, hairiness and twist.</p><div class="chips" data-on=".30 .52 .74"><span class="confirm">OEKO-TEX</span><span class="confirm">GOTS</span><span class="confirm">ISO</span></div></div>
+</div></section>
+
+<section class="scene" id="s-green" data-scene="Sustainability" data-glass="green" data-at=".08" style="--h:360vh"><div class="pin" id="green">
+  <img class="still" src="img/still-green.webp" alt="" loading="lazy" style="--r:0.989">
+  <div class="say glass" data-r="-.14 .02 .92 1"><h2>Sustainability</h2>
+    <dl class="rows" data-on="-1 .34 .67">
+      <div><dt>Organic cotton</dt><dd class="confirm">Kept separate and traceable from bale to cone.</dd></div>
+      <div><dt>Less waste</dt><dd class="confirm">Short fiber from carding and combing is sold on for reuse.</dd></div>
+      <div><dt>Energy</dt><dd class="confirm">Power use is tracked per kilogram of yarn.</dd></div>
+    </dl></div>
+</div></section>
+
+<!-- the four yarns. style="--a:20;--b:80" on .ne is the range of counts on the small scale -->
+<section class="scene" id="s-yarns" data-scene="Combed yarn" data-glass="navy" data-at=".45" style="--h:230vh"><div class="pin" id="yarns">
+  <img class="still" src="img/still-yarns.webp" alt="" loading="lazy" style="--r:0.904">
+  <div class="say end glass" data-r="-.14 .02 .90 1"><h2 class="sr">Yarns We Spin</h2><p class="kind" data-kind="1"></p><h3>100% Combed Cotton Yarn</h3><p>Smooth and strong, for shirting and fine knits.</p><div class="ne" style="--a:20;--b:80"><b class="confirm">Ne 20s to 80s</b><i></i></div><div class="act"><a class="btn main" href="#quote" data-yarn="100% Combed Cotton Yarn">Request a Quote</a></div></div>
+</div></section>
+
+<section class="scene" id="s-carded" data-scene="Carded yarn" data-glass="light" data-at=".45" style="--h:230vh"><div class="pin">
+  <img class="still" src="img/still-carded.webp" alt="" loading="lazy" style="--r:0.904">
+  <div class="say glass l" data-r="-.14 .02 .90 1"><p class="kind" data-kind="2"></p><h3>Carded Weaving Yarn</h3><p>Hard-wearing, for sheeting, workwear and home textiles.</p><div class="ne" style="--a:20;--b:40"><b class="confirm">Ne 20s to 40s</b><i></i></div><div class="act"><a class="btn main" href="#quote" data-yarn="Carded Weaving Yarn">Request a Quote</a></div></div>
+</div></section>
+
+<section class="scene" id="s-compact" data-scene="Compact yarn" data-glass="teal" data-at=".45" style="--h:230vh"><div class="pin">
+  <img class="still" src="img/still-compact.webp" alt="" loading="lazy" style="--r:0.904">
+  <div class="say end glass" data-r="-.14 .02 .90 1"><p class="kind" data-kind="3"></p><h3>Compact Spun Yarn</h3><p>Low hairiness and a clean surface, for fine woven fabric.</p><div class="ne" style="--a:30;--b:80"><b class="confirm">Ne 30s to 80s</b><i></i></div><div class="act"><a class="btn main" href="#quote" data-yarn="Compact Spun Yarn">Request a Quote</a></div></div>
+</div></section>
+
+<section class="scene" id="s-melange" data-scene="Melange yarn" data-glass="light" data-at=".45" style="--h:230vh"><div class="pin">
+  <img class="still" src="img/still-melange.webp" alt="" loading="lazy" style="--r:0.904">
+  <div class="say glass l" data-r="-.14 .02 .90 1"><p class="kind" data-kind="4"></p><h3>Organic / Melange Yarns</h3><p>Organic cotton and blended shades, for knitwear.</p><div class="ne" style="--a:20;--b:40"><b class="confirm">Ne 20s to 40s</b><i></i></div><div class="act"><a class="btn main" href="#quote" data-yarn="Organic / Melange Yarn">Request a Quote</a></div></div>
+</div></section>
+
+<!-- the last part scrolls like a normal page over the 3D -->
+<section class="scene desk" id="s-quote" data-scene="Quote" data-free>
+  <img class="still" src="img/still-quote.webp" alt="" loading="lazy" style="--r:1.025">
+  <form class="glass ask" id="inquiry" novalidate>
+    <h2 class="full" id="quote">Request a Quote</h2>
+    <p class="full">Tell us the yarn, the count and how much you need.</p>
+    <noscript class="full"><p>This form needs JavaScript. Please use the phone number or email below.</p></noscript>
+    <p class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" enterkeyhint="next" required></p>
+    <p class="field"><label for="company">Company</label><input id="company" name="company" autocomplete="organization" enterkeyhint="next" required></p>
+    <p class="field full"><label for="reply">Email or phone</label><input id="reply" name="reply" autocapitalize="off" enterkeyhint="next" required></p>
+    <p class="field"><label for="count">Required Yarn Count</label><input id="count" name="count" placeholder="Ne 30s combed" enterkeyhint="next" required></p>
+    <p class="field"><label for="quantity">Quantity</label><input id="quantity" name="quantity" placeholder="5 metric tons a month" enterkeyhint="next" required></p>
+    <p class="field full"><label for="message">Message</label><textarea id="message" name="message" rows="3" placeholder="End use, delivery port, target date"></textarea></p>
+    <p class="full"><button class="btn main" type="submit">Send Inquiry</button></p>
+    <p class="full problem" id="problem" role="alert" hidden></p>
+    <div class="full ready" id="ready" role="status" hidden>
+      <h3>Not sent yet</h3>
+      <p>This form is not connected to the mill's inbox yet. Copy your inquiry to keep it.</p>
+      <pre id="summary"></pre>
+      <button class="btn clear" type="button" id="copy">Copy inquiry</button>
+    </div>
+  </form>
+  <footer class="glass foot">
+    <div class="brand"><p><b>Feather Spintex Pvt Ltd</b></p><p>Cotton yarn for weavers and knitters.</p></div>
+    <div><h3>Mill address</h3><p class="todo">Street, town, state and PIN to add</p></div>
+    <div><h3>Contact</h3><p class="todo">Phone to add</p><p class="todo">Email to add</p></div>
+    <div><h3>Certifications</h3><p class="confirm">OEKO-TEX, GOTS, ISO</p></div>
+    <nav aria-label="Quick links"><h3>Quick links</h3><a href="#boll">The Process</a><a href="#mill">Machinery &amp; Quality</a><a href="#green">Sustainability</a><a href="#yarns">Products</a></nav>
+  </footer>
 </section>
 </main>
 
-<!-- Shown by "Download Product Catalog" until there is a file to download -->
-<dialog id="catalog" aria-labelledby="catalog-title">
-  <h2 id="catalog-title">The catalog is not ready yet</h2>
-  <p>There is no file to download for now. Send the yarn count you need and you will get the details for it.</p>
-  <div class="actions"><a class="btn" href="#quote" id="catalog-quote">Request a Quote</a><button class="btn glass" type="button" id="catalog-close">Close</button></div>
-</dialog>
+<!-- phones: a glass dock with the two things people do most -->
+<div class="quick glass"><button class="btn clear" type="button" data-catalog>Product Catalog</button><a class="btn main" href="#quote">Request a Quote</a></div>
 
-<!-- Draft note: the button in the footer counts what still needs the mill's own facts; this bar steps through them. Take both out together with the "draft" class. -->
-<div class="draftbar" id="draftbar" role="group" aria-label="Details to confirm" hidden>
-  <span id="draftat" role="status"></span>
-  <button type="button" id="draftnext">Show next</button>
-  <button type="button" id="drafthide">Close</button>
-</div>
+<dialog class="glass l" id="note" aria-labelledby="note-title"><h2 id="note-title">The catalog is not ready yet</h2><p>There is no file to download for now. Send the yarn count you need and you will get the details for it.</p><div class="act"><a class="btn main" href="#quote" data-close>Request a Quote</a><button class="btn clear" type="button" data-close>Close</button></div></dialog>
 
-<script type="module" src="js/page.js"></script>
+<script src="js/site.js"></script>
+<script src="js/form.js"></script>
+<script type="module" src="js/world.js" onerror="MILL.flat()"></script>
 </body>
 </html>

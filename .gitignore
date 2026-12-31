@@ -1,7 +1,0 @@
-studio/out/
-__pycache__/
-# left over when a room is graded again, the site reads film/film.json
-film/*-tall.json
-film/*-wide.json
-film/*-tall-still.webp
-!film/boll-tall-still.webp

@@ -1,0 +1,33 @@
+// Stage 4, the speed frame. The sliver, drawn thin, runs through a flyer: a steel fork that whirls round the bobbin, gives the strand its first twist and lays it on the tube.
+import { THREE, PI, sin, cos, min, max, abs, floor, sqrt, TAU, clamp, mix, ss, V, rnd, rr, reseed, small } from './kit.js';
+import * as F from './fiber.js';
+import { pack, rope, rovingMap } from './yarn.js';
+import { std, phy, steel, satin, enamel, CREAM, CLAY, NAVY, INK, glow, shade, at, round, block, rod, hoop, lathe, washer, bar, cord, fuse, crew, flock } from './parts.js';
+
+const PITCH = .13, CORE = .36, FULL = 1.02, HALF = 1.30, ARM = 1.30, WIND = -.40;
+/* the bobbin with its soft package. It is used again in the next stage, where it hangs over the spindles */
+export const rovingBobbin = (n = 0, rows = small ? 104 : 136, seg = small ? 56 : 84) => pack({ n, H: 2 * HALF, rows, seg, map: rovingMap(), rep: [8, 1 / (4 * PITCH)], dark: 0xb9a083, bump: 1.25,
+  form: `float lim=${CORE.toFixed(2)}+(${HALF.toFixed(2)}-abs(y))*1.12,r=mix(${(CORE + .03).toFixed(2)},${FULL.toFixed(2)},g),h=clamp(.5+.5*(lim-r)/.10,0.,1.);return max(${(CORE - .02).toFixed(2)},mix(lim,r,h)-.10*h*(1.-h));`, ridge: `float f=fract(y*${(1 / PITCH).toFixed(4)})*2.-1.;return .026*sqrt(max(0.,1.-f*f))-.016;` });
+export const tube = (c = CLAY, b = CREAM) => [lathe([[0, -1.62], [.30, -1.62], [.37, -1.60], [.38, -1.50], [.36, -1.44], [CORE, 1.44], [.38, 1.50], [.37, 1.58], [.33, 1.60], [.27, 1.58], [.26, 1.30], [0, 1.30]], c, 72), lathe([[CORE + .004, 1.34], [CORE + .012, 1.35], [CORE + .012, 1.42], [CORE + .004, 1.43]], b, 72), lathe([[CORE + .004, -1.43], [CORE + .012, -1.42], [CORE + .012, -1.35], [CORE + .004, -1.34]], b, 72)];
+
+export const rove = function* () {
+  reseed(830); const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const N = 7, SP = 3.05, places = [[0, 0], [-SP, 0], [SP, 0], [-SP / 2, -2.5], [SP / 2, -2.5], [-SP * 1.5, -2.5], [SP * 1.5, -2.5]]; yield;
+  /* the flyer: hub, two legs. One leg is hollow and carries the roving */
+  const leg = (s) => new THREE.Mesh(cord([V(s * .10, 2.12, 0), V(s * .42, 2.16, 0), V(s * .86, 2.02, 0), V(s * 1.17, 1.66, 0), V(s * ARM, 1.12, 0), V(s * ARM, .55, 0), V(s * ARM, 0, 0), V(s * ARM, -.66, 0)], (u) => .105 - .030 * ss(.25, .6, u) + .012 * ss(.9, 1, u), 0, small ? 44 : 64, 14), steel); yield;
+  const forks = crew([[fuse([lathe([[0, 1.88], [.17, 1.90], [.25, 2.02], [.27, 2.22], [.24, 2.36], [.14, 2.44], [.14, 2.56], [.18, 2.62], [.17, 2.84], [0, 2.86]], steel, 60), leg(1), leg(-1), at(rod(.05, .16, steel, 16), ARM, -.69, 0), at(rod(.05, .16, steel, 16), -ARM, -.69, 0)]), steel], [fuse([lathe([[.185, 2.66], [.205, 2.67], [.205, 2.79], [.185, 2.80]], CLAY, 48), at(washer(0, .10, .13, CLAY, .02), ARM, -.60, 0), at(washer(0, .10, .13, CLAY, .02), -ARM, -.60, 0)]), CLAY]], N); body.add(forks.g); yield;
+  /* bobbins */
+  const tubes = crew([[fuse(tube().slice(0, 1)), CLAY], [fuse(tube().slice(1)), CREAM]], N), packs = rovingBobbin(N); body.add(tubes.g, packs); packs.instanceMatrix = tubes.g.children[0].instanceMatrix; yield;
+  const H = F.hairMat({ width: .0024, op: .55 }), fuzz = (() => { const G = new THREE.CylinderGeometry(FULL + .02, FULL + .02, 1.5, 40, 10, true), o = new THREE.Mesh(F.hairs(G, small ? 700 : 1300, { len: [.05, .20], lift: .7, curlK: 1.6 }), H); o.renderOrder = 2; o.frustumCulled = false; return o; })(); body.add(fuzz); yield;
+  /* the presser: it swings in and out with the size of the bobbin and lays the roving on. The strand is wound round it */
+  const arm = new THREE.Group(), AL = 1.02, turn = new THREE.Group(); body.add(turn); turn.add(arm); arm.position.set(ARM, WIND, 0); const curve = [V(0, 0, 0), V(-.10, -.02, -.16), V(-.38, 0, -.27), V(-.72, 0, -.20), V(-AL, 0, 0)]; arm.add(new THREE.Mesh(cord(curve, .030, .026, 40, 12), steel), at(block(.05, .26, .16, .04, CLAY, .015), -AL - .01, 0, .0, 0, .5, 0), at(washer(.02, .10, .20, steel, .02), 0, 0, 0)); yield;
+  const RM = F.yarnMat({ map: F.combedTile, bump: 1.0, dark: 0xc4ad92 }), cv = new THREE.CatmullRomCurve3(curve, false, 'centripetal'), wrap = [], P = V(), T = V(), A = V(), B = V(); for (let i = 0; i <= 44; i++) { const u = mix(.16, .80, i / 44), a = i / 44 * TAU * 3; cv.getPointAt(u, P); cv.getTangentAt(u, T); A.set(0, 1, 0).addScaledVector(T, -T.y).normalize(); B.crossVectors(T, A); wrap.push(P.clone().addScaledVector(A, .058 * cos(a)).addScaledVector(B, .058 * sin(a))); } arm.add(new THREE.Mesh(rope([V(.02, .30, -.10), V(.02, .12, -.10), ...wrap, V(-AL + .06, .02, -.07), V(-AL - .02, .02, .05)], .030, { N: small ? 110 : 160, M: 8, twist: 3 }), RM)); yield;
+  turn.add(new THREE.Mesh(rope([V(.06, 2.30, .26), V(.34, 2.30, .15), V(.72, 2.18, .10), V(1.08, 1.86, .085), V(1.29, 1.42, .075), V(ARM + .01, .9, .072), V(ARM + .01, .35, .072), V(ARM + .02, WIND + .30, .10)], .034, { N: small ? 60 : 90, M: 8, twist: 2.4 }), RM)); yield;
+  /* the rails above and below, with their drive wheels */
+  const top = new THREE.Group(), low = new THREE.Group(); body.add(top, low); for (const z of [0, -2.5]) { top.add(at(block(13.5, .46, .62, .14, CREAM), 0, 3.12, z), at(block(13.52, .05, .64, .02, CLAY), 0, 2.94, z)); low.add(at(block(13.5, .34, .86, .12, CREAM), 0, -2.02, z), at(block(13.52, .05, .88, .02, CLAY), 0, -1.90, z)); } yield;
+  low.add(new THREE.Mesh(fuse(places.map(([x, z]) => [at(washer(0, .46, .10, steel, .03), x, -1.80, z), at(rod(.10, .3, steel, 24), x, -1.68, z)])), steel), new THREE.Mesh(fuse(places.map(([x, z]) => at(washer(.12, .33, .08, NAVY, .02), x, -1.72, z))), NAVY)); top.add(new THREE.Mesh(fuse(places.map(([x, z]) => at(washer(0, .24, .16, steel, .03), x, 2.84, z))), steel)); yield;
+  body.add(glow(0xffd9b8, 12, .30, 0, .2, -4.5)); yield;
+  const out = { g, body, main: null, draw: (t, live, px, py) => { const grow = mix(.10, 1, ss(-.15, .74, t)); packs.userData.grow.value = grow; body.rotation.set(.13 + py * .05, mix(-.34, .30, ss(-.2, 1, t)) + px * .14, 0); const spin = live * 1.5 + t * 9, lift = .30 * sin(live * .55) * (1 - ss(.78, .9, t)), down = ss(.82, 1.12, t) * 3.4; low.position.y = lift - down;
+      places.forEach(([x, z], i) => { const e = i ? i * 1.3 : 0; forks.unit(i, x, 0, z, -(spin + e)); tubes.unit(i, x, lift - down, z, -(spin * 1.35 + e)); }); forks.done(); tubes.done(); packs.instanceMatrix.needsUpdate = true;
+      turn.rotation.y = -spin; const r = min(mix(CORE + .03, FULL, grow), CORE + (HALF - abs(WIND - lift)) * 1.12) + .05, q = clamp((AL * AL + ARM * ARM - r * r) / (2 * AL * ARM), -1, 1); arm.rotation.y = -Math.acos(q) + .0; fuzz.position.y = lift - down; fuzz.rotation.y = -spin * 1.35; const s = (mix(CORE + .03, FULL, grow) + .0) / FULL; fuzz.scale.set(s, 1, s); } };
+  return out;
+};

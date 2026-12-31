@@ -1,0 +1,13 @@
+// The finished cone of yarn on its paper core.
+import { THREE, small, min } from './kit.js';
+import * as F from './fiber.js';
+import { phy, lathe } from './parts.js';
+
+export const paper = (c, stripe) => { const m = phy({ color: 0xffffff, roughness: .5, clearcoat: .25, side: THREE.DoubleSide }); const A = new THREE.Color(c), B = new THREE.Color(stripe); m.onBeforeCompile = (s) => { s.uniforms.cA = { value: A }; s.uniforms.cB = { value: B }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;uniform vec3 cA,cB;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat q=smoothstep(.012,.020,abs(abs(vL.y)-1.285)-.012);diffuseColor.rgb=mix(cB,cA,q);'); }; m.customProgramCacheKey = () => 'paper' + c + stripe; return m; };
+/* shapes are made once and shared by every cone */
+const made = new Map(), once = (k, f) => made.get(k) || made.set(k, f()).get(k);
+/* heather = [dark, light]: fibers of several shades spun into one yarn */
+export const mixed = (m, [a, b]) => { const A = new THREE.Color(a), B = new THREE.Color(b); m.uniforms.uH = { value: A }; m.uniforms.uI = { value: B }; m.uniforms.comb = { value: F.combedTile }; m.fragmentShader = 'uniform vec3 uH,uI;uniform sampler2D comb;' + m.fragmentShader.replace('vec4 c=texture2D(map,vU);', 'vec4 c=texture2D(map,vU);float hq=texture2D(comb,vU*vec2(2.6,2.2)).a*.6+texture2D(comb,vU*vec2(6.1,5.3)+.37).a*.4;vec3 mel=mix(uH,uI,smoothstep(.735,.855,hq));').replace('mix(uD,uA,smoothstep(.05,.8,c.a))', 'mix(uD,uA,smoothstep(.05,.8,c.a))*mel'); return m; };
+export const makeCone = ({ light, dark, core, stripe, fine = 1, cast, heather, fuzz = 1 }) => { const o = new THREE.Group(), seg = fine ? (small ? 150 : 220) : 84, yarn = once('y' + seg, () => F.coneYarn(seg)), { r0, r1, H } = F.CONE, a = r0 * .43, b = r1 * .36, slope = (b - a) / H, k = (y) => a + slope * (y + H / 2) + .012; const skin = F.yarnMat({ light, dark, cast }); o.add(new THREE.Mesh(yarn, heather ? mixed(skin, heather) : skin));
+  o.add(lathe([[k(-1.36), -1.36], [k(-1.2), -1.2], [k(1.2), 1.2], [k(1.37), 1.37], [k(1.40) - .02, 1.40], [k(1.37) - .05, 1.37], [k(.2) - .05, .2], [k(-1.36) - .05, -1.36], [k(-1.36), -1.36]], paper(core, stripe), fine ? 120 : 60));
+  if (fine && fuzz) { const h = new THREE.Mesh(once('h' + seg, () => F.hairs(yarn, small ? 2200 : 4200, { len: [.03, .13], lift: .5, curlK: 1.3 })), F.hairMat({ width: .0016, op: min(1, .55 * fuzz), light, dark })); h.material.uniforms.uLen.value = fuzz; h.renderOrder = 2; o.add(h); } return o; };
