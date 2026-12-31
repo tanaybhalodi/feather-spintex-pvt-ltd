@@ -30,13 +30,13 @@ export const film = (r, l, { dens = .7, tile = .6, seg = 120, light = 0xffffff, 
 /* ---------- surfaces of wound material ---------- */
 /* roving: soft strands that lie side by side, each with a slight twist. Four of them in one tile of 1.6 by .8 */
 export const ROVE = { w: 1.6, h: .8, n: 4 };
-let rovingTile, copTile; export const rovingMap = () => rovingTile || (rovingTile = (() => { reseed(33); const L = [], { w, h, n } = ROVE, R = h / n / 2; for (let k = 0; k < n; k++) for (let i = 0; i < 230; i++) { const x0 = rnd() * w, len = rr(.34, .52), rho = rr(.90, 1.04), a0 = rr(.02, .5), a1 = PI - rr(.02, .5), P = [], Z = []; for (let j = 0; j <= 11; j++) { const u = j / 11, a = mix(a0, a1, u); P.push([x0 + (u - .5) * len, (k + .5) * h / n - cos(a) * rho * R]); Z.push(clamp(.06 + .74 * sin(a) * rho + .12 * rnd() * sin(a))); } L.push({ p: P, w: rr(.0026, .0066), z: Z, t: rr(.80, 1), taper: .12 }); }
-  return lay(1024, 512, L, { sx: w, sy: h, ku: .030, soot: 3.2, wide: 10, bulge: .10 }); })());
+let rovingTile, copTile; export const rovingMap = () => rovingTile || (rovingTile = lay(1024, 512, () => { reseed(33); const L = [], { w, h, n } = ROVE, R = h / n / 2; for (let k = 0; k < n; k++) for (let i = 0; i < 230; i++) { const x0 = rnd() * w, len = rr(.34, .52), rho = rr(.90, 1.04), a0 = rr(.02, .5), a1 = PI - rr(.02, .5), P = [], Z = []; for (let j = 0; j <= 11; j++) { const u = j / 11, a = mix(a0, a1, u); P.push([x0 + (u - .5) * len, (k + .5) * h / n - cos(a) * rho * R]); Z.push(clamp(.06 + .74 * sin(a) * rho + .12 * rnd() * sin(a))); } L.push({ p: P, w: rr(.0026, .0066), z: Z, t: rr(.80, 1), taper: .12 }); }
+  return L; }, { sx: ROVE.w, sy: ROVE.h, ku: .030, soot: 3.2, wide: 10, bulge: .10 }));
 /* fine yarn on a bobbin: threads almost side by side, crossing a little. 13 of them in one tile of 1.2 by .6 */
 export const COP = { w: 1.2, h: .6, n: 13 };
-export const copMap = () => copTile || (copTile = (() => { reseed(57); const L = [], { w, h, n } = COP, on = (i) => ((i % n) + n) % n;
+export const copMap = () => copTile || (copTile = lay(1024, 512, () => { reseed(57); const L = [], { w, h, n } = COP, on = (i) => ((i % n) + n) % n;
   for (let pass = 0; pass < 2; pass++) for (const k of [2, -2]) { const off = Array.from({ length: n }, () => rr(-.2, .2)), top = Array.from({ length: n }, () => (pass ? (rnd() < .3 ? .1 : rr(.5, 1)) : rr(.1, .5))); for (let i = 0; i < n; i++) { const e = on(i + k), ph = floor(rr(0, 6)), P = [], Z = []; for (let j = 0; j <= 24; j++) { const u = j / 24; P.push([u * w, ((i + mix(off[i], off[e], u) + pass * .5) / n + k / n * u + .003 * sin(u * TAU * 2 + ph) * sin(u * PI)) * h]); Z.push(mix(top[i], top[e], u)); } L.push({ p: P, w: rr(.0225, .0250), z: Z, t: rr(.9, 1) }); } }
-  return lay(1024, 512, L, { sx: w, sy: h, ku: .036, soot: 3.6, wide: 9, bulge: .30, grain: 'float a=x*30.+y*1.9;float s=no(vec2(a*3.,x*5.-y*2.),vec2(999.));return vec2(.24*(s-.5),-.02+.24*(s-.5));' }); })());
+  return L; }, { sx: COP.w, sy: COP.h, ku: .036, soot: 3.6, wide: 9, bulge: .30, grain: 'float a=x*30.+y*1.9;float s=no(vec2(a*3.,x*5.-y*2.),vec2(999.));return vec2(.24*(s-.5),-.02+.24*(s-.5));' }));
 
 /* ---------- a package: yarn or roving on a tube. `form` is a formula (GLSL) for its radius at height y when the share g of it is wound ----------
    opt.rep = [turns of the tile round the package, tiles per unit of height] */

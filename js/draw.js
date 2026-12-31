@@ -25,7 +25,7 @@ export const cans = function* () {
   /* a steel rail with six guide eyes. The slivers go up, over it and down to the rollers */
   const rail = new THREE.Group(); rail.position.set(0, 2.85, 2.1); g.add(rail); rail.add(at(rod(.055, 3.9, steel, 32), 0, 0, 0, 0, 0, PI / 2)); for (const s of [1, -1]) rail.add(at(washer(0, .11, .16, CLAY), s * 1.95, 0, 0, 0, 0, PI / 2)); for (let i = 0; i < 6; i++) rail.add(at(washer(.09, .15, .10, CREAM, .035), mix(-1.45, 1.45, i / 5), 0, 0, 0, 0, PI / 2), at(washer(.05, .10, .12, CLAY, .03), mix(-1.45, 1.45, i / 5) - .13, 0, 0, 0, 0, PI / 2), at(washer(.05, .10, .12, CLAY, .03), mix(-1.45, 1.45, i / 5) + .13, 0, 0, 0, 0, PI / 2)); yield;
   g.add(glow(0xe2f6ff, 11, .26, 0, .4, -3.4)); yield;
-  return { g, rail, draw: (t, live, px, py) => { floorG.rotation.set(TILT + py * .04, 0, 0); rail.position.y = 2.85 + 3.2 * (1 - ss(.02, .22, t)); } };
+  return { g, rail, draw: (t, live, px, py) => { floorG.rotation.set(TILT + py * .04, 0, 0); /* the rail comes down just before the ropes go up to it. Before that it is out of sight */ rail.visible = t > .03; rail.position.y = 2.85 + 4.8 * (1 - ss(.03, .17, t)); } };
 };
 /* the six ropes: from the cans up over the rail, down to the first pair of rollers. `drop` = how far the rollers lie below the cans */
 export const ORDER = [3, 1, 4, 0, 2, 5].map((i, k) => [i, mix(-1.45, 1.45, k / 5), mix(-1.32, 1.32, k / 5)]);

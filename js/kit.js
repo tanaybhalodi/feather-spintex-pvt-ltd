@@ -17,8 +17,11 @@ R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1; R.autoClear
 const ANISO = R.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .6, 120), time = { value: 0 };
 
+/* A phone may take the graphics chip away while another app is open, and what was drawn on it is gone. So every picture that is made here keeps the way to make it again; world.js asks for it */
+const AGAIN = [], drawn = (f) => { AGAIN.push(f); f(); };
+
 /* studio light, painted by hand: two tall softboxes, a bright ceiling, dark flags beside the lamps so that steel gets black edges */
-const ENV = (() => {
+let env; drawn(() => {
   const w = 1024, h = 512, d = new Float32Array(w * h * 4), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   const soft = (P, T, a, b, c, e, f) => sm(a - f, a + f, P) * sm(-b - f, -b + f, -P) * sm(c - f, c + f, T) * sm(-e - f, -e + f, -T);
   const streak = [[-10.6, 1.5, .75], [-7.4, 1.1, -.4], [-4.3, 1.2, .62], [-1.7, 1, -.36], [.9, 1.2, .7], [3.5, 1, -.38], [6, 1.2, .66], [8.7, 1.1, -.42], [11.2, 1.3, .6]];
@@ -32,9 +35,9 @@ const ENV = (() => {
     const k = (j * w + i) * 4; d[k] = e * 1.01; d[k + 1] = e; d[k + 2] = e * .985; d[k + 3] = 1;
   }
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-  const pm = new THREE.PMREMGenerator(R), out = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); return out;
-})();
-scene.environment = ENV;
+  const pm = new THREE.PMREMGenerator(R), out = pm.fromEquirectangular(t); if (env) { pm.fromEquirectangular(t, env); out.dispose(); } else env = out; t.dispose(); pm.dispose();
+});
+const ENV = scene.environment = env.texture;
 const key = new THREE.DirectionalLight(0xfff2dc, 1.25); key.position.set(-5, 8, 9); scene.add(key, key.target);
 const rim = new THREE.DirectionalLight(0xffffff, 1.4); rim.position.set(6, 3, -7); scene.add(rim, rim.target);
 
@@ -63,18 +66,19 @@ const target = (w, h, o) => new THREE.WebGLRenderTarget(w, h, { depthBuffer: fal
 const rough = (w, h, o) => target(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, ...o }), fine = (w, h) => { const t = target(w, h, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }); t.texture.anisotropy = ANISO; return t; };
 const paint = (to, frag, uniforms = {}) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, uniforms, vertexShader: 'out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: HEAD + frag })), c = new THREE.Scene(); c.add(q); R.setRenderTarget(to); R.render(c, bcam); q.geometry.dispose(); q.material.dispose(); };
 /* height (16 bit in two channels) to direction. `soot` darkens what lies deeper than its surroundings */
-const relief = (A, w, h, ku, kv, soot = 0, wide = 6) => { const B = fine(w, h);
+const relief = (B, A, w, h, ku, kv, soot = 0, wide = 6) => {
   paint(B, `uniform sampler2D m;const ivec2 W=ivec2(${w},${h});vec2 g(ivec2 p){vec4 t=texelFetch(m,((p%W)+W)%W,0);return vec2((floor(t.r*255.+.5)*256.+floor(t.g*255.+.5))/65535.,t.b);}
   void main(){ivec2 p=ivec2(gl_FragCoord.xy);float a=g(p+ivec2(1,1)).x,b=g(p+ivec2(1,-1)).x,c=g(p+ivec2(-1,1)).x,d=g(p+ivec2(-1,-1)).x,x=(2.*(g(p+ivec2(1,0)).x-g(p-ivec2(1,0)).x)+a+b-c-d)/8.,y=(2.*(g(p+ivec2(0,1)).x-g(p-ivec2(0,1)).x)+a+c-b-d)/8.;
   vec2 me=g(p);float dark=0.;${soot ? `for(int i=0;i<24;i++){float an=float(i)*2.39996,r=${wide.toFixed(1)}*sqrt((float(i)+.5)/24.);float q=g(p+ivec2(round(cos(an)*r),round(sin(an)*r))).x-me.x;dark+=clamp(q*${soot.toFixed(2)},0.,1.);}dark/=24.;` : ''}
-  vec3 q=normalize(vec3(-x*${(w * ku).toFixed(4)},-y*${(h * kv).toFixed(4)},1.));o=vec4(q*.5+.5,me.y*(1.-dark));}`, { m: { value: A.texture } }); R.setRenderTarget(null); return B.texture; };
+  vec3 q=normalize(vec3(-x*${(w * ku).toFixed(4)},-y*${(h * kv).toFixed(4)},1.));o=vec4(q*.5+.5,me.y*(1.-dark));}`, { m: { value: A.texture } }); R.setRenderTarget(null); };
+const made = (w, h, heights, ...rest) => { const B = fine(w, h); drawn(() => { const A = heights(); relief(B, A, w, h, ...rest); A.dispose(); }); return B.texture; };
 /* a surface described by a formula: surf(place) = (height, light or dark) */
-const bake = (n, body, ku, kv, soot = 0, wide = 6) => { const A = rough(n, n); paint(A, `${TEXN} vec2 surf(vec2 u){${body}} void main(){vec2 s=clamp(surf(v),0.,1.);float h=s.x*65535.,a=floor(h/256.);o=vec4(a/255.,floor(h-a*256.)/255.,s.y,1.);}`); const t = relief(A, n, n, ku, kv, soot, wide); A.dispose(); return t; };
-/* a surface laid out of thousands of single fibers or threads. Each one is a strip { p: points, w: half width, z: height 0..1, t: light or dark }.
+const bake = (n, body, ...rest) => made(n, n, () => { const A = rough(n, n); paint(A, `${TEXN} vec2 surf(vec2 u){${body}} void main(){vec2 s=clamp(surf(v),0.,1.);float h=s.x*65535.,a=floor(h/256.);o=vec4(a/255.,floor(h-a*256.)/255.,s.y,1.);}`); return A; }, ...rest);
+/* a surface laid out of thousands of single fibers or threads. strips() gives the list of them. Each one is a strip { p: points, w: half width, z: height 0..1, t: light or dark }.
    They lie on top of each other the way real fibers do. `grain` is a formula for the skin of one strip: x = along (in tiles), y = across (-1..1), k = its own number */
-const lay = (w, h, strips, { sx = 1, sy = 1, ku = .05, soot = 3, wide = 6, bulge = .12, grain = 'return vec2(0.);', base = .0 } = {}) => {
+const lay = (w, h, strips, { sx = 1, sy = 1, ku = .05, soot = 3, wide = 6, bulge = .12, grain = 'return vec2(0.);', base = .0 } = {}) => made(w, h, () => {
   const pos = [], dat = [], ix = []; let n = 0;
-  strips.forEach((s, si) => { const P = s.p, N = P.length, own = (si * .61803) % 1; let along = 0; for (let i = 0; i < N; i++) { const a = P[max(0, i - 1)], b = P[min(N - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = hypot(dx, dy) || 1, e = s.taper ? sqrt(clamp(min(i, N - 1 - i) / (N * s.taper))) : 1, W = s.w * max(.15, e); if (i) along += hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (const k of [-1, 1]) { pos.push(P[i][0] - dy / l * W * k, P[i][1] + dx / l * W * k, 0); dat.push(k, s.z.length ? s.z[i] : s.z, s.t ?? 1, along + own * 7); } if (i < N - 1) { ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); } n += 2; } });
+  strips().forEach((s, si) => { const P = s.p, N = P.length, own = (si * .61803) % 1; let along = 0; for (let i = 0; i < N; i++) { const a = P[max(0, i - 1)], b = P[min(N - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = hypot(dx, dy) || 1, e = s.taper ? sqrt(clamp(min(i, N - 1 - i) / (N * s.taper))) : 1, W = s.w * max(.15, e); if (i) along += hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); for (const k of [-1, 1]) { pos.push(P[i][0] - dy / l * W * k, P[i][1] + dx / l * W * k, 0); dat.push(k, s.z.length ? s.z[i] : s.z, s.t ?? 1, along + own * 7); } if (i < N - 1) { ix.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); } n += 2; } });
   const g = new THREE.InstancedBufferGeometry(); g.instanceCount = 9; g.setIndex(ix); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('dat', new THREE.Float32BufferAttribute(dat, 4));
   const A = rough(w, h, { depthBuffer: true }), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, toneMapped: false,
     vertexShader: `in vec4 dat;out vec4 d;void main(){d=dat;vec2 q=position.xy/vec2(${sx.toFixed(4)},${sy.toFixed(4)})+vec2(gl_InstanceID%3-1,gl_InstanceID/3-1);gl_Position=vec4(q*2.-1.,0.,1.);}`,
@@ -82,7 +86,7 @@ const lay = (w, h, strips, { sx = 1, sy = 1, ku = .05, soot = 3, wide = 6, bulge
 ${TEXN}
 vec2 grain(float x,float y){${grain}} void main(){vec2 e=grain(d.w,d.x);float h=clamp(d.y*${(1 - bulge).toFixed(3)}+${bulge.toFixed(3)}*(sqrt(max(0.,1.-d.x*d.x))+e.x),0.,1.);gl_FragDepth=1.-h;h=floor(h*65535.);float a=floor(h/256.);o=vec4(a/255.,(h-a*256.)/255.,clamp(d.z+e.y,0.,1.),1.);}` }));
   m.frustumCulled = false; const c = new THREE.Scene(); c.add(m); const was = new THREE.Color(), wa = R.getClearAlpha(); R.getClearColor(was); R.setRenderTarget(A); R.setClearColor(new THREE.Color().setRGB(base, 0, .35), 1); R.clear(); R.render(c, bcam); R.setClearColor(was, wa); g.dispose(); m.material.dispose();
-  const t = relief(A, w, h, ku / sx, ku / sy, soot, wide); A.dispose(); return t; };
+  return A; }, ku / sx, ku / sy, soot, wide);
 
 /* ---------- cotton and yarn ----------
    Cotton is not a hard surface: light goes into it, comes out again beside it, and the color around it shows in its shadows. That is what this light does. */
@@ -98,4 +102,4 @@ const softy = (o) => new THREE.ShaderMaterial({ ...o, uniforms: { ...mood, uT: t
 const T1 = new THREE.Color(), WHITE1 = V(1, 1, 1), air = (a, m, b, dist) => { const f = (v, c) => { T1.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); return v.set(T1.r, T1.g, T1.b); }; f(mood.uLow.value, m).lerp(P1.set(.66, .65, .64), .68); f(mood.uHigh.value, a).lerp(WHITE1, .90); f(mood.uRim.value, a).lerp(WHITE1, .7); f(mood.uHaze.value, m); if (dist) mood.uFar.value.set(dist + 1.5, dist + 24, .62); }, P1 = V();
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
-export { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, ANISO, scene, cam, time, ENV, key, rim, back, bcam, bg, hex, lin3, TEXN, bake, lay, mood, air, SOFT, softy, OUT };
+export { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, ANISO, scene, cam, time, ENV, key, rim, back, bcam, bg, hex, lin3, TEXN, AGAIN, drawn, bake, lay, mood, air, SOFT, softy, OUT };

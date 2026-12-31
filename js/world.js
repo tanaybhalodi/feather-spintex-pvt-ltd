@@ -1,5 +1,5 @@
 // The 3D world behind the page. site.js owns the scroll position and the text; this file only draws. Tools are in kit.js, cotton and thread in fiber.js, the process in stages.js.
-import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, bg, hex, air } from './kit.js';
+import { THREE, site, canvas, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, TAU, clamp, mix, ss, V, rnd, rr, reseed, calm, small, touch, R, scene, cam, time, key, rim, back, bcam, bg, hex, air, AGAIN } from './kit.js';
 import * as F from './fiber.js';
 import * as stages from './stages.js';
 import { makeCone } from './cone.js';
@@ -15,15 +15,16 @@ const hero = new THREE.Group(); scene.add(hero);
 const main = new THREE.Group(), tilt = new THREE.Group(), cast = new Float32Array(48).fill(-99), cone = makeCone({ light: 0xffffff, dark: 0xb79c7d, core: 0x173a6c, stripe: 0xffffff, cast }); tilt.add(cone); main.add(tilt); hero.add(main);
 const others = [{ light: 0x3f6fae, dark: 0x0c2145, core: 0xf4f1ea, stripe: 0xc2572f }, { light: 0xf3dfbd, dark: 0x9c7b52, core: 0xc2572f, stripe: 0xffffff }, { light: 0xf2f0ec, dark: 0xa08c78, core: 0x173a6c, stripe: 0xffffff }, { light: 0x9fb2c8, dark: 0x43546b, core: 0xc2572f, stripe: 0xffffff }].map((o, i) => { const g = makeCone({ ...o, fine: 0 }), h = new THREE.Group(); h.add(g); hero.add(h); return { h, g, i }; });
 
-/* ---------- the thread: off the cone, once round it, down through the page, looser and looser, into the cotton boll ---------- */
-const yarn = F.strand({ N: small ? 900 : 1300, M: small ? 16 : 22, hair: small ? 1500 : 2600, loose: small ? 110 : 170 }); scene.add(yarn.group);
+/* ---------- the thread: off the finished cone, once round it, and there it ends. Yarn is only seen where it is made: here on the cone, and from ring spinning on ---------- */
+const yarn = F.strand({ N: small ? 520 : 760, M: small ? 16 : 22, hair: small ? 900 : 1500 }); scene.add(yarn.group);
 const K = 1.72, TILT = [.30, 0, -.13], hx = (deg, y, r) => V(r * sin(deg / 180 * PI), y, r * cos(deg / 180 * PI));
 const start = () => { const y = .55, r = (mix(F.CONE.r0, F.CONE.r1, (y + 1.15) / 2.3) + .035) * K * .985, a = 118 / 180 * PI, p = V(r * sin(a), y * K, r * cos(a)); return p.applyEuler(new THREE.Euler(...TILT)); };
-const way = (tall) => { const p = start(); return tall ? [p, hx(150, 1.15, 2.35), hx(196, .95, 2.75), hx(244, .45, 2.75), hx(290, -.30, 2.62), hx(332, -1.12, 2.55), hx(12, -1.72, 2.62), hx(52, -2.10, 2.55), V(2.55, -3.05, .6), V(1.6, -4.6, .2), V(-.6, -6.4, .5), V(-1.0, -8.6, .8), V(.4, -10.8, .5), V(.5, -12.8, .1), V(.05, -14.3, 0), V(0, Y.boll + .15, 0)] : [p, hx(150, 1.25, 2.5), hx(196, 1.05, 3.0), hx(244, .55, 3.1), hx(290, -.25, 3.0), hx(332, -1.10, 2.9), hx(12, -1.75, 2.9), hx(52, -2.10, 3.0), V(3.9, -2.9, .8), V(3.2, -4.8, .2), V(.4, -6.6, .5), V(-1.2, -8.8, .8), V(.2, -10.9, .5), V(.5, -12.8, .1), V(.05, -14.3, 0), V(0, Y.boll + .15, 0)]; };
-const run = { L: 1, loop: 12 }; const tie = () => { const c = yarn.shape(way(tall), (u, l, L) => { const d = L - l; return mix(.043, .072, ss(0, 5, l)) + .015 * ss(8, 4, d) + .07 * ss(3.9, 1.8, d) + .22 * ss(2.1, .8, d) - .12 * ss(.7, 0, d); }, (u, l, L) => ss(5.0, 1.5, L - l), (u, l, L) => mix(.15, 2.6, ss(2.0, 6, L - l))); run.L = c.getLength(); let s = 0; for (let i = 0; i <= 200; i++) { if (c.getPointAt(i / 200).y < -3.3) { s = i / 200; break; } } run.loop = s; };
+const way = (tall) => (tall ? [start(), hx(150, 1.15, 2.35), hx(196, .95, 2.75), hx(244, .45, 2.75), hx(290, -.30, 2.62), hx(332, -1.12, 2.55), hx(12, -1.72, 2.62), hx(52, -2.10, 2.55), V(2.55, -3.05, .6), V(2.38, -3.75, .4)] : [start(), hx(150, 1.25, 2.5), hx(196, 1.05, 3.0), hx(244, .55, 3.1), hx(290, -.25, 3.0), hx(332, -1.10, 2.9), hx(12, -1.75, 2.9), hx(52, -2.10, 3.0), V(3.9, -2.9, .8), V(3.86, -3.5, .6)]);
+/* the last bit is frayed, like every cut end of yarn */
+const run = { L: 1 }, tie = () => { run.L = yarn.shape(way(tall), (u, l, L) => mix(.043, .072, ss(0, 5, l)) * mix(1, 1.25, ss(.30, .05, L - l)), (u, l, L) => .55 * ss(.40, 0, L - l), (u, l, L) => 2.6 * ss(-.1, .5, L - l)).getLength(); };
 
 /* the thread throws a soft shadow on the cone: follow the light from the thread to the yarn */
-const sunAt = V(-.5, .62, .6).normalize(), toCone = new THREE.Matrix4(), PT = V(), PL = V(); const castShadow = () => { cast.fill(-99); tilt.updateWorldMatrix(true, false); toCone.copy(tilt.matrixWorld).invert(); const { r0, r1, H } = F.CONE, n = floor(run.loop * yarn.N), end = yarn.U.uTo.value * yarn.N; let lb = -1, ly = 0;
+const sunAt = V(-.5, .62, .6).normalize(), toCone = new THREE.Matrix4(), PT = V(), PL = V(); const castShadow = () => { cast.fill(-99); tilt.updateWorldMatrix(true, false); toCone.copy(tilt.matrixWorld).invert(); const { r0, r1, H } = F.CONE, n = yarn.N, end = yarn.U.uTo.value * n; let lb = -1, ly = 0;
   for (let i = 0; i < n && i < end; i += 3) { const x = yarn.table[i * 4], y = yarn.table[i * 4 + 1] + yarn.group.position.y, z = yarn.table[i * 4 + 2]; let t = 0, ok = true; for (let k = 0; k < 5 && ok; k++) { PT.set(x, y, z).addScaledVector(sunAt, -t); PL.copy(PT).applyMatrix4(toCone); const r = hypot(PL.x, PL.z), face = (PT.x * sunAt.x + PT.z * sunAt.z) / (hypot(PT.x, PT.z) || 1); if (face < .10) { ok = false; break; } t += (r - mix(r0, r1, PL.y / H + .5)) * K / face; if (t > 3 || t < -.2) ok = false; } if (!ok || abs(PL.y) > H / 2 + .8) { lb = -1; continue; }
     const b = floor((Math.atan2(PT.x, PT.z) / TAU + .5) * 48); if (lb >= 0) { const s = Math.sign(b - lb); if (abs(b - lb) < 10) for (let j = lb; j !== b; j += s) cast[j] = mix(ly, PT.y, abs(j - lb) / abs(b - lb)); } cast[b] = PT.y; lb = b; ly = PT.y; } };
 
@@ -46,13 +47,13 @@ const PLAY = [], show = (o, s, a, b, f = (d) => d / .8, extra) => { scene.add(o.
 show(stand(stages.boll(), Y.boll), S.boll, -.62, .98);
 /* the builders of the later scenes are written step by step (function*). `build` runs a few steps, then lets the page draw its next picture */
 let hall; const LINKS = [], LATER = [
-  { s: S.open, make: async () => { show(stand(await build(stages.bale()), Y.bale), S.open, -.40, .52, (d) => d / .8 * 1.2); show(stand(await build(stages.cleaner(INLET)), Y.clean), S.open, .16, 1.45); } },
+  { s: S.open, make: async () => { show(stand(await build(stages.bale()), Y.bale), S.open, -.40, .54, (d) => d / .8 * 1.36); show(stand(await build(stages.cleaner(INLET)), Y.clean), S.open, .16, 1.45); } },
   { s: S.card, make: async () => { const m = await import('./card.js'); show(stand(await build(m.card()), Y.card), S.card, -.55, 1.0); } },
   { s: S.draw, make: async () => { const m = await import('./draw.js'), l = await import('./links.js'); show(stand(await build(m.cans()), Y.cans), S.draw, -.55, .56); LINKS.push(l.toCan(m)); await rest(); const r = show(stand(await build(m.rolls()), Y.rolls), S.draw, .12, 1.0); LINKS.push(await build(l.toRolls(r, m))); LINKS.push(l.toFlyer()); } },
   { s: S.rove, make: async () => { const m = await import('./rove.js'); show(stand(await build(m.rove()), Y.rove), S.rove, -.60, 1.0); } },
   { s: S.spin, make: async () => { const m = await import('./spin.js'); show(stand(await build(m.spin()), Y.spin), S.spin, -.62, 1.0, undefined, (d) => (d > .735 ? 1 : 0)); } },
   { s: S.wind, make: async () => { const m = await import('./wind.js'), l = await import('./links.js'), s = await import('./spin.js'), u = show(stand(await build(m.wind()), Y.wind), S.wind, -.62, .44, (d) => d / .8 * 2.09); LINKS.push(l.bobbin(s, m)); await rest(); show(stand(await build(m.packing()), Y.pack), S.wind, .26, 1.0, undefined, () => { const c = u.hold(1); return { y: c.y + Y.wind - Y.pack, z: c.z, turn: c.turn }; }); } },
-  { s: S.mill, make: async () => { const m = await import('./mill.js'), h = await build(m.hall()); hall = h; show(stand(h, Y.hall), S.mill, -.45, .30, (d) => (d + .1) / .3, () => cam.position); await rest(); show(stand(await build(m.stock()), Y.stock), S.mill, .10, .50, (d) => (d - .20) / .16); await rest(); show(stand(await build(m.globe()), Y.globe), S.mill, .30, .74, (d) => (d - .42) / .17); await rest(); show(stand(await build(m.tags()), Y.tags), S.mill, .56, 1.0, (d) => (d - .64) / .14); } },
+  { s: S.mill, make: async () => { const m = await import('./mill.js'), h = await build(m.hall()); hall = h; show(stand(h, Y.hall), S.mill, -.45, .30, (d) => (d + .1) / .3, () => cam.position); await rest(); let ball; show(stand(await build(m.stock()), Y.stock), S.mill, .10, .50, (d) => (d - .20) / .16, (d) => ({ u: (d - .355) / .10, look: aim.y, goal: ball && ball.home() })); await rest(); ball = show(stand(await build(m.globe()), Y.globe), S.mill, .30, .74, (d) => (d - .42) / .17); await rest(); show(stand(await build(m.tags()), Y.tags), S.mill, .56, 1.0, (d) => (d - .64) / .14); } },
   { s: S.test, make: async () => { const m = await import('./test.js'); show(stand(await build(m.board()), Y.test), S.test, -.52, 1.0); } },
   { s: S.green, make: async () => { const m = await import('./green.js'); show(stand(await build(m.ring()), Y.green), S.green, -.52, 1.0); } },
   ...['yarns', 'carded', 'compact', 'melange'].map((k, i) => ({ s: S[k], make: async () => { const m = await import('./yarns.js'); show(stand(await build(m[['combed', 'carded', 'compact', 'melange'][i]]()), Y[k]), S[k], -.55, 1.0); } })),
@@ -68,8 +69,9 @@ const fit = (t, low, y, lift, pts, lx = 0, from = site.head(), edge = .95, dx = 
   for (let i = 0; i < 24; i++) { const need = (lo + hi) / 2; probe.position.set(0, y + lift, need * 1.866); probe.lookAt(0, y, 0); probe.updateMatrixWorld(); let x = 0, u = -9, d = 9; for (const [a, b, e] of pts) { PV.set(a, y + b, e).project(probe); x = max(x, abs(PV.x + 2 * dx)); u = max(u, PV.y); d = min(d, PV.y); } if ((u - d) / 2 * h <= low - from && x <= edge) { hi = need; c = (u + d) / 2; } else lo = need; }
   return [t, y, hi, 0, lift, dx, (1 - c) / 2 - (from + low) / 2 / h, lx]; };
 let view, seen = -1, wide = 1;
-/* the picture is always drawn at the full sharpness of the screen, also while scrolling */
-const best = () => max(1, min(max(devicePixelRatio || 1, 1.75), 3, sqrt((small ? 4.2e6 : 8.2e6) / (w * h))));
+/* the picture is drawn at the full sharpness of the screen, also while scrolling. Only a device that cannot keep up takes a step down: [sharpness, share of the loose tufts] */
+const EASE = [[1, 1], [.82, 1], [.68, .6], [.58, .35], [.5, .2]]; let step = 0;
+const best = () => max(1, EASE[step][0] * min(max(devicePixelRatio || 1, 1.75), 3, sqrt((small ? 4.2e6 : 8.2e6) / (w * h))));
 const size = () => { w = innerWidth; h = canvas.clientHeight || innerHeight; asp = w / h; const was = tall; tall = asp < 1; if (was !== tall || run.L === 1) tie(); seen = site.stamp(); wide = max(.56, asp); view = tall ? TALL(fit, h) : LAND(); const r = best(); R.setPixelRatio(r); R.setSize(w, h, false); F.pixel.value = 2 * Math.tan(15 * PI / 180) / (h * r); hang(); };
 const aim = V(); let dist = 16; const shot = (T) => { const [a, b, u] = lane(view, T), m = (i) => mix(a[i], b[i], u), need = max(m(2), m(3) / asp); dist = need * 1.866; cam.aspect = asp; const lx = m(7); cam.position.set(lx + px * .75, m(1) + m(4) + py * .4, dist); aim.set(lx + px * .1, m(1), 0); cam.lookAt(aim); cam.setViewOffset(w, h, -m(5) * w, m(6) * h, w, h); bg.uniforms.c.value.set(.5 + m(5), .52 + m(6)); };
 
@@ -88,12 +90,13 @@ const draw = (now) => {
   shot(T); { const [a, b, u] = lane(SKY, T), c = [1, 2, 3].map((n) => [0, 1, 2].map((i) => mix(a[n][i], b[n][i], u))); bg.uniforms.a.value.set(...c[0]); bg.uniforms.b.value.set(...c[1]); bg.uniforms.m.value.set(...c[2]); bg.uniforms.s.value = asp; bg.uniforms.k.value = T; air(c[0], c[2], c[1], dist); scene.fog.color.setRGB(...c[2], THREE.SRGBColorSpace); scene.fog.near = dist + 1; scene.fog.far = dist + 42; }
   key.position.set(aim.x - 5, cam.position.y + 6, 9); key.target.position.copy(aim); rim.position.set(aim.x + 6, aim.y + 3, -7); rim.target.position.copy(aim);
 
+  const wound = ss(.05, .60, T);
   if (hero.visible = q(-1, 1.02)) { const p = ss(0, .8, T), out = ss(.30, 1.0, T);
-    main.scale.setScalar(K); main.position.set(0, .05 * sin(live * 1.1) + (1 - ss(.0, .75, up)) * 5.4, 0); tilt.rotation.set(TILT[0] + py * .05 + .55 * p, 0, TILT[2] + .015 * sin(live * .8)); cone.rotation.y = -.6 + px * .25 + live * .22 + p * 7.5 + (1 - up) * -5;
+    main.scale.setScalar(K); main.position.set(0, .05 * sin(live * 1.1) + (1 - ss(.0, .75, up)) * 5.4, 0); tilt.rotation.set(TILT[0] + py * .05 + .55 * p, 0, TILT[2] + .015 * sin(live * .8)); cone.rotation.y = -.6 + px * .25 - live * .22 - wound * run.L / 1.45 - p * 1.5 + (1 - up) * -5;
     others.forEach(({ h: o, g, i }) => { const P = tall ? [[-2.5, 2.75, -5.2, 1.25, .5, .35], [2.75, 1.25, -7.2, 1.35, -.4, -.5], [2.1, 4.4, -11, 1.3, .7, .3], [-3.4, -1.2, -9.5, 1.3, -.3, -.4]][i] : [[-2.35, 3.0, -4.6, 1.3, .5, .4], [3.7, 1.9, -5.0, 1.3, -.4, -.5], [3.5, -1.8, -7.5, 1.25, .7, .3], [-3.9, -2.75, -7.0, 1.3, -.3, -.4]][i], side = Math.sign(P[0]); o.position.set(P[0] + side * ((1 - up) * 4 + out * 2.2), P[1] + .10 * sin(live * .7 + i * 2) + out * 1.6, P[2]); o.scale.setScalar(P[3]); o.rotation.set(P[4] + .06 * sin(live * .5 + i) + p * .5, 0, P[5] + .05 * sin(live * .6 + i * 2)); g.rotation.y = live * .15 * (i % 2 ? 1 : -1) + i + T * 1.4; });
     halo.material.opacity = .34 * (1 - out); castShadow(); }
-  /* the thread runs in when the page opens, then ahead of the eye while the page scrolls */
-  if (yarn.group.visible = q(-1, S.boll + .75)) { const enter = ss(.34, 1, up) * run.loop, down = mix(run.loop, 1, ss(.10, S.boll - .12, T)); yarn.U.uTo.value = max(.002, T > .10 ? down : enter); yarn.U.uFrom.value = clamp(ss(S.boll - .25, S.boll + .1, T) * .75); yarn.U.uRun.value = live * .35 + T * 5; yarn.group.position.y = .05 * sin(live * 1.1) * (1 - ss(.2, .6, T)); }
+  /* the thread runs in when the page opens. As the page scrolls the cone turns and winds it up */
+  if (yarn.group.visible = wound < 1) { yarn.U.uTo.value = max(.002, ss(.34, 1, up) * (1 - wound)); yarn.U.uRun.value = -live * .32 - wound * run.L; yarn.group.position.y = .05 * sin(live * 1.1); }
 
   for (const f of flocks) { f.L.forEach((n, i) => abs(n.y - aim.y) < 17 && f.set(i, n.close ? n.x * wide : n.x, n.y + .14 * sin(live * .6 + n.h), n.z, n.a + live * n.v + T * .8, n.b + live * n.v * .7, n.c, n.s)); f.done(); }
   cushions.forEach((d, i) => soft.set(i, d.x, d.y + .15 * d.s * sin(live * .9 + d.h), d.z, live * .12, live * .3 + d.h, d.c, q(d.a, d.b) ? d.s : 0)); soft.done();
@@ -112,9 +115,14 @@ addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { tx = e
 /* ---------- go ---------- */
 addEventListener('resize', size); size();
 { const was = []; scene.traverse((o) => { was.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; }); shot(0); R.render(scene, cam); was.forEach(([o, f, v]) => { o.frustumCulled = f; o.visible = v; }); }
-/* a device that cannot keep up gets fewer loose tufts, never a softer picture */
-let slow = 16, bad = 0, cuts = 0, on = true; document.addEventListener('visibilitychange', () => { on = !document.hidden; if (on) { last = performance.now(); requestAnimationFrame(loop); } });
-const loop = (now) => { if (!on) return; const gap = now - last; draw(now); if (gap < 400 && (slow = slow * .9 + gap * .1) > 34 && cuts < 4 && ++bad > 40) { cuts++; for (const f of flocks) f.only(floor(f.n * [.7, .5, .35, .2][cuts - 1])); bad = 0; slow = 16; } requestAnimationFrame(loop); };
+/* a phone can take the graphics chip away while another app is open. When it gives it back, every picture is drawn again. If it does not, the page goes on with still pictures */
+let on = true, gone = 0; document.addEventListener('visibilitychange', () => { on = !document.hidden && gone >= 0; if (on) { last = performance.now(); requestAnimationFrame(loop); } });
+canvas.addEventListener('webglcontextlost', () => { gone = 1; }); canvas.addEventListener('webglcontextrestored', () => { if (gone < 0) return; gone = 0; for (const f of AGAIN) f(); size(); });
+/* step by step down until it runs smoothly. If two steps change nothing, the device holds the page back by itself, to save its battery, and everything comes back */
+let slow = 16, before = 0, bad = 0, count = 0, settled = false; const ease = (n) => { step = n; size(); for (const f of flocks) f.only(floor(f.n * EASE[n][1])); };
+const pace = (gap) => { const all = canvas.dataset.all; slow = slow * .92 + min(gap, 100) * .08; if (slow < (all ? 24 : 34)) { bad = count = 0; return; }
+  bad += gap; if (++count < 8 || bad < (all ? 1500 : 3000)) return; const mean = bad / count; if (!step) before = mean; const same = step === 2 && mean > before * .9; settled = same || step === 4; if (!settled) ease(step + 1); else if (same) ease(0); slow = 16; bad = count = 0; };
+const loop = (now) => { if (!on) return; if (gone) { last = now; if (++gone > 240) { on = false; gone = -1; site.flat(true); return; } } else { if (!settled) pace(now - last); draw(now); } requestAnimationFrame(loop); };
 /* the later scenes: the nearest one first, in small steps, and not while the page is moving, unless a scene is needed soon */
 let soon = 0, spot = 0; const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const rest = async () => { await new Promise((r) => { if (on) requestAnimationFrame(() => setTimeout(r)); else setTimeout(r, 200); }); while (soon - T > 1.5 && scrollY !== spot) { spot = scrollY; await pause(160); } spot = scrollY; };
@@ -123,5 +131,5 @@ const build = async (steps) => { let t = performance.now(), r; while (!(r = step
 const tiny = new THREE.WebGLRenderTarget(8, 8), warm = function* (o) { const L = [], all = []; o.traverse((e) => { L.push([e, e.frustumCulled, e.visible]); if (e.isMesh || e.isSprite || e.isLine) all.push(e); });
   for (const m of all) { for (const [e] of L) { e.visible = !(e.isMesh || e.isSprite || e.isLine) || e === m; e.frustumCulled = false; } const kept = scene.children.map((e) => e.visible); for (const e of scene.children) e.visible = e === o || !!e.isLight; R.setRenderTarget(tiny); R.render(scene, cam); R.setRenderTarget(null); scene.children.forEach((e, i) => { e.visible = kept[i]; }); for (const [e, f, v] of L) { e.visible = v; e.frustumCulled = f; } yield; } };
 const prepare = async () => { const todo = LATER.slice(), old = new Set(scene.children); while (todo.length) { todo.sort((a, b) => abs(a.s - T) - abs(b.s - T)); const n = todo.shift(); soon = n.s; await rest();
-    try { await n.make(); for (const l of LINKS) if (l.g && !l.g.parent) scene.add(l.g); for (const o of scene.children.filter((e) => !old.has(e))) { old.add(o); await R.compileAsync(o, cam, scene); await build(warm(o)); } } catch (e) { console.warn(e); } canvas.dataset.built = `${canvas.dataset.built || ''} ${n.s} `; } canvas.dataset.all = 1; };
+    try { await n.make(); for (const l of LINKS) if (l.g && !l.g.parent) scene.add(l.g); for (const o of scene.children.filter((e) => !old.has(e))) { old.add(o); await Promise.race([R.compileAsync(o, cam, scene), pause(5000)]); await build(warm(o)); } } catch (e) { console.warn(e); } canvas.dataset.built = `${canvas.dataset.built || ''} ${n.s} `; } canvas.dataset.all = 1; };
 draw(performance.now()); site.ready(); canvas.dataset.tris = R.info.render.triangles; canvas.dataset.ms = Math.round(performance.now()); requestAnimationFrame(loop); prepare();

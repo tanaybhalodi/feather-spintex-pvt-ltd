@@ -1,5 +1,5 @@
-// Cotton in all its forms: tufts, single fibers, the thread that runs through the whole page, and the wound cone.
-import { THREE, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, small, time, lay, SOFT, softy, OUT, lin3, R, bcam } from './kit.js';
+// Cotton in all its forms: tufts, single fibers, the string of the opening, and the wound cone.
+import { THREE, PI, sin, cos, min, max, abs, floor, pow, exp, sqrt, hypot, atan2, TAU, clamp, mix, ss, V, rnd, rr, reseed, small, time, drawn, lay, SOFT, softy, OUT, lin3, R, bcam } from './kit.js';
 
 /* how wide one screen pixel is at distance 1. Fibers thinner than a pixel get paler instead of flickering */
 export const pixel = { value: .001 };
@@ -12,13 +12,13 @@ const puffy = (x, y, z) => { let s = 0, a = .55, f = 1; for (let i = 0; i < 4; i
 /* ---------- surfaces ---------- */
 const curl = (n, len, bend, wob, a = rr(0, TAU)) => { let x = rnd(), y = rnd(), c = rr(-1, 1) * bend; const P = [[x, y]], st = len / n; for (let i = 0; i < n; i++) { a += c * st + rr(-1, 1) * wob; c += rr(-1, 1) * bend * .35; x += cos(a) * st; y += sin(a) * st; P.push([x, y]); } return P; };
 /* cotton seen from close by: thousands of thin fibers, thrown over each other, in soft clumps */
-export const cottonTile = (() => { reseed(5); const L = [], hill = (x, y) => .5 + .25 * sin(x * TAU + 1.3) * cos(y * TAU * 2 + .4) + .25 * sin(x * TAU * 3 + y * TAU * 2);
+export const cottonTile = lay(1024, 1024, () => { reseed(5); const L = [], hill = (x, y) => .5 + .25 * sin(x * TAU + 1.3) * cos(y * TAU * 2 + .4) + .25 * sin(x * TAU * 3 + y * TAU * 2);
   for (let i = 0; i < 5200; i++) { const P = curl(12, rr(.12, .42), 9, .12), m = P[6]; L.push({ p: P, w: rr(.0007, .0017), z: clamp(.05 + .55 * hill(m[0], m[1]) + .40 * rnd()), t: rr(.84, 1), taper: .2 }); }
-  return lay(1024, 1024, L, { ku: .012, soot: 1.5, wide: 7, bulge: .08 }); })();
+  return L; }, { ku: .012, soot: 1.5, wide: 7, bulge: .08 });
 /* fibers that lie side by side: sliver, roving and yarn. u = along */
-export const combedTile = (() => { reseed(9); const L = [];
+export const combedTile = lay(1024, 1024, () => { reseed(9); const L = [];
   for (let i = 0; i < 900; i++) { const y0 = rnd(), x0 = rnd(), len = rr(.4, 1.1), sl = rr(-.05, .05), ph = rr(0, 6), am = rr(0, .012), n = 14, P = []; for (let j = 0; j <= n; j++) { const u = j / n; P.push([x0 + u * len, y0 + sl * u + am * sin(u * 7 + ph)]); } L.push({ p: P, w: rr(.0022, .0062), z: clamp(.15 + .35 * (.5 + .5 * sin(y0 * TAU * 5)) + .5 * rnd()), t: rr(.76, 1), taper: .15 }); }
-  return lay(1024, 1024, L, { ku: .022, soot: 2.8, wide: 8, bulge: .16 }); })();
+  return L; }, { ku: .022, soot: 2.8, wide: 8, bulge: .16 });
 
 /* ---------- cotton as a body ---------- */
 /* every piece of a flock can have its own shade of cotton */
@@ -66,7 +66,9 @@ void main(){vec3 N=normalize(vN);${tri('KK').replaceAll('vN', 'N').replaceAll('K
    A tuft is not a solid thing, it is thousands of curly fibers with air between them. So eight tufts are really built out of single fibers when the page opens, and kept as small
    pictures that remember which way each fiber faces: rg = direction, b = light or shade, a = how dense. The light on them is worked out live, like on everything else. */
 const CELL = 512, COLS = 4, ROWS = 2;
-export const wispTile = (() => {
+const tufts = new THREE.WebGLRenderTarget(CELL * COLS, CELL * ROWS, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }); tufts.texture.anisotropy = 4;
+export const wispTile = tufts.texture;
+drawn(() => {
   reseed(404); const P = [], D = [], E = [], G = [], ix = [], quads = [], many = small ? 2300 : 3000;
   const push = (x, y, nx, ny, cx, cy, al, sh, ty, ax, ay) => { P.push(x, y, 0); D.push(nx, ny, cx, cy); E.push(al, sh, ty); G.push(ax, ay); return P.length / 3 - 1; };
   for (let cell = 0; cell < COLS * ROWS; cell++) {
@@ -83,11 +85,10 @@ export const wispTile = (() => {
       list.push({ z: pts[4].z + .02, f: () => { let last; pts.forEach((s, j) => { const e = pts[min(seg, j + 1)], b = pts[max(0, j - 1)], dx = e.x - b.x, dy = e.y - b.y, k = hypot(dx, dy) || 1, ax = -dy / k, ay = dx / k, g = V(s.x - l[0] * .85, s.y - l[1] * .85, s.z - l[2] + l[3] * .3).normalize(), sh = clamp(tone * (.70 + .42 * (s.z - l[2]) / l[3] - .75 * inside(s.x, s.y, s.z, l)), .16, 1.0), [nx, ny] = dir(g.x, g.y), [bx, by] = dir(ax, ay), u = j / seg * 2 - 1, i0 = push(...put(s.x + ax * w, s.y + ay * w), nx, ny, u, 1, al, sh, 0, bx, by), i1 = push(...put(s.x - ax * w, s.y - ay * w), nx, ny, u, -1, al, sh, 0, bx, by); if (last !== undefined) ix.push(last, last + 1, i0, last + 1, i1, i0); last = i0; }); } }); }
     list.sort((a, b) => a.z - b.z).forEach((o) => o.f()); }
   const g = new THREE.BufferGeometry(); g.setIndex(ix); for (const [k, v, n] of [['position', P, 3], ['d', D, 4], ['e', E, 3], ['g', G, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-  const t = new THREE.WebGLRenderTarget(CELL * COLS, CELL * ROWS, { depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }); t.texture.anisotropy = 4;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'in vec4 d;in vec3 e;in vec2 g;out vec4 D;out vec3 E;out vec2 G;void main(){D=d;E=e;G=g;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: 'precision highp float;in vec4 D;in vec3 E;in vec2 G;out vec4 o;void main(){float a;vec2 n;if(E.z>.5){float r=dot(D.zw,D.zw);a=E.x*max(0.,exp(-3.4*r)-.034);n=D.xy+D.zw*.30;}else{a=E.x*(1.-D.w*D.w*.7)*(1.-D.z*D.z*D.z*D.z);n=D.xy+G*D.w*.34;}n=clamp(n,-1.,1.);o=vec4(vec3(n*.5+.5,E.y)*a,a);}' })); m.frustumCulled = false;
-  const c = new THREE.Scene(); c.add(m); const was = new THREE.Color(), wa = R.getClearAlpha(); R.getClearColor(was); R.setRenderTarget(t); R.setClearColor(0x000000, 0); R.clear(); R.render(c, bcam); R.setRenderTarget(null); R.setClearColor(was, wa); g.dispose(); m.material.dispose(); return t.texture; })();
+  const c = new THREE.Scene(); c.add(m); const was = new THREE.Color(), wa = R.getClearAlpha(); R.getClearColor(was); R.setRenderTarget(tufts); R.setClearColor(0x000000, 0); R.clear(); R.render(c, bcam); R.setRenderTarget(null); R.setClearColor(was, wa); g.dispose(); m.material.dispose(); });
 const look = (blur = 0) => `uniform sampler2D map;vec4 wisp(vec2 c,float k){float i=floor(mod(k+.5,${(COLS * ROWS).toFixed(1)}));return texture2D(map,(vec2(mod(i,${COLS.toFixed(1)}),floor(i/${COLS.toFixed(1)}))+c*.5+.5)/vec2(${COLS.toFixed(1)},${ROWS.toFixed(1)})${blur ? ',' + blur.toFixed(1) : ''});}`, WISP = look();
 /* a tuft that floats free: a small sheet that always faces the eye */
 export const wispGeo = new THREE.PlaneGeometry(2, 2);
@@ -171,11 +172,11 @@ void main(){vec4 c=wisp(vU,vK);if(c.a<.012)discard;vec3 q=c.rgb/c.a;vec2 e=vR*(q
 /* ---------- the cone of yarn ---------- */
 const WOUND = { w: 2.4, h: 1.2 };
 /* thread upon thread, laid crosswise like on a winding machine */
-export const woundTile = (() => { reseed(21); const L = [], { w, h } = WOUND, N = 27, K = 14;
+export const woundTile = lay(2048, 1024, () => { reseed(21); const L = [], { w, h } = WOUND, N = 27, K = 14;
   /* every thread runs on into another one at the edge of the tile, so the pattern has no seam */
   for (let pass = 0; pass < 2; pass++) for (const k of [K, -K]) { const off = Array.from({ length: N }, () => rr(-.17, .17)), top = Array.from({ length: N }, () => (pass ? (rnd() < .3 ? .1 : rr(.45, 1)) : rr(.1, .5))), on = (i) => ((i % N) + N) % N;
     for (let i = 0; i < N; i++) { const e = on(i + k), ph = floor(rr(0, 6)), am = rr(.001, .004), P = [], Z = []; for (let j = 0; j <= 40; j++) { const u = j / 40; P.push([u * w, ((i + mix(off[i], off[e], u) + pass * .5) / N + k / N * u + am * sin(u * TAU * 2 + ph) * sin(u * PI)) * h]); Z.push(mix(top[i], top[e], u)); } L.push({ p: P, w: rr(.0218, .0240), z: Z, t: rr(.9, 1) }); } }
-  return lay(2048, 1024, L, { sx: w, sy: h, ku: .040, soot: 4.2, wide: 15, bulge: .26, grain: `float a=x*30.+y*1.9;float s=no(vec2(a*3.,x*5.-y*2.),vec2(999.));float t=no(vec2(a*7.+x*3.,y*6.+x*14.),vec2(999.));return vec2(.22*(s-.5)+.16*(t-.5),-.02+.22*(s-.5)+.18*(t-.5));` }); })();
+  return L; }, { sx: WOUND.w, sy: WOUND.h, ku: .040, soot: 4.2, wide: 15, bulge: .26, grain: `float a=x*30.+y*1.9;float s=no(vec2(a*3.,x*5.-y*2.),vec2(999.));float t=no(vec2(a*7.+x*3.,y*6.+x*14.),vec2(999.));return vec2(.22*(s-.5)+.16*(t-.5),-.02+.22*(s-.5)+.18*(t-.5));` });
 /* cast = heights at which the shadow of the thread lies on the cone, one for each of 48 directions round it */
 export const yarnMat = ({ light = 0xffffff, dark = 0xb79c7d, bump = 1.25, cast, map = woundTile } = {}) => softy({ uniforms: { map: { value: map }, uA: { value: lin3(light) }, uD: { value: lin3(dark) }, ...(cast ? { uCast: { value: cast } } : {}) },
   vertexShader: `attribute float ao;attribute vec3 tangent3;varying vec2 vU;varying vec3 vN,vT,vB,vW,vG;varying float vO;void main(){vU=uv;vO=ao;vG=(modelMatrix*vec4(position,1.)).xyz;mat4 mv=modelViewMatrix;

@@ -21,7 +21,7 @@ Then open http://localhost:8000.
 | `js/site.js` | Scroll position, cards, counters, menu and links |
 | `js/form.js` | The inquiry form |
 | `js/views.js` | Where every scene stands, its background colors, and the camera for wide and for tall screens |
-| `js/world.js` | Draws the world: the cone, the thread, the loose cotton. Loads the other scenes one after the other |
+| `js/world.js` | Draws the world: the opening with the cone and its string, and the loose cotton. Loads the other scenes one after the other |
 | `js/stages.js`, `card.js`, `draw.js`, `rove.js`, `spin.js`, `wind.js` | The cotton boll and the six stages |
 | `js/mill.js`, `test.js`, `green.js`, `yarns.js`, `end.js` | The figures, testing, sustainability, the four yarns and the cones behind the form |
 | `js/links.js` | The cotton that travels from one stage to the next |
@@ -50,6 +50,7 @@ Then open http://localhost:8000.
 ## How it behaves
 
 - The first screen is ready first. Every other scene is built in small steps while the page is idle, the nearest one first.
-- A device that cannot keep up gets fewer loose tufts of cotton, never a softer picture.
+- A device that cannot keep up gets a slightly coarser picture and fewer loose tufts of cotton, step by step, until it runs smoothly.
+- If a phone takes the graphics away while another app is open, the page draws everything again when the visitor comes back.
 - With reduced motion the journey still follows the scroll, but nothing drifts or spins by itself.
 - Without WebGL or JavaScript the same page shows a still picture of every part.
